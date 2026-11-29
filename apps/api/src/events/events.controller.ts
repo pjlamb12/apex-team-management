@@ -143,8 +143,9 @@ export class EventsController {
     @Param('teamId', ParseUUIDPipe) teamId: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Res() res: Response,
+    @Query('tz') tz?: string,
   ) {
-    const { payload, filename } = await this.videoExportService.generateExport(teamId, eventId);
+    const { payload, filename } = await this.videoExportService.generateExport(teamId, eventId, tz);
     res.set({
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,

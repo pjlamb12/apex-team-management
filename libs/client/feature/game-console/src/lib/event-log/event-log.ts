@@ -137,7 +137,9 @@ export class EventLogViewComponent {
       case 'CORNER_KICK':
       case 'OPPONENT_CORNER_KICK': return 'flag-outline';
       case 'PERIOD_START':
-      case 'PERIOD_END': return 'time-outline';
+      case 'PERIOD_END':
+      case 'CLOCK_START':
+      case 'CLOCK_STOP': return 'time-outline';
       case 'KILL': return 'flash-outline';
       case 'ACE': return 'ribbon-outline';
       case 'BLOCK': return 'shield-outline';
@@ -193,7 +195,9 @@ export class EventLogViewComponent {
       case 'CORNER_KICK': return 'secondary';
       case 'OPPONENT_CORNER_KICK': return 'medium';
       case 'PERIOD_START':
-      case 'PERIOD_END': return 'medium';
+      case 'PERIOD_END':
+      case 'CLOCK_START':
+      case 'CLOCK_STOP': return 'medium';
       case 'KILL': return 'success';
       case 'ACE': return 'success';
       case 'BLOCK': return 'primary';

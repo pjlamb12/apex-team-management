@@ -402,7 +402,10 @@ export class EventsService {
   }
 
   exportMatchForVideo(teamId: string, eventId: string): Observable<HttpResponse<Blob>> {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const params: Record<string, string> = tz ? { tz } : {};
     return this.http.get(`${this.apiUrl}/teams/${teamId}/events/${eventId}/video-export`, {
+      params,
       responseType: 'blob',
       observe: 'response',
     });

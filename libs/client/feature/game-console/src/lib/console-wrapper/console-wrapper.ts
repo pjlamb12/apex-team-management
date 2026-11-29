@@ -520,21 +520,63 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
   }
 
   protected startClock(): void {
+    const wasRunning = this.clockService.isRunning();
+    const currentPeriod = this.stateService.currentPeriod();
+    const minuteOccurred = this.clockService.currentMinute();
+    const gameTimeMs = this.clockService.elapsedMs();
+    const now = Date.now();
+
     void this.clockService.start();
+
+    if (!wasRunning) {
+      const hasPeriodStart = this.stateService
+        .events()
+        .some(
+          (e) =>
+            e.status !== 'deleted' &&
+            e.type === 'PERIOD_START' &&
+            (e['period'] ?? 1) === currentPeriod
+        );
+
+      this.stateService.pushEvent({
+        type: hasPeriodStart ? 'CLOCK_START' : 'PERIOD_START',
+        timestamp: now,
+        minuteOccurred,
+        gameTimeMs,
+        period: currentPeriod,
+      });
+    }
+
     const teamId = this.teamId();
     const eventId = this.eventId();
     if (teamId && eventId) {
       void firstValueFrom(
         this.eventsService.updateEvent(teamId, eventId, {
           status: 'in_progress',
-          clockStartTime: new Date().toISOString(),
+          clockStartTime: new Date(now).toISOString(),
         })
       );
     }
   }
 
   protected stopClock(): void {
+    const wasRunning = this.clockService.isRunning();
+    const currentPeriod = this.stateService.currentPeriod();
+    const minuteOccurred = this.clockService.currentMinute();
+    const gameTimeMs = this.clockService.elapsedMs();
+
     void this.clockService.stop();
+
+    if (wasRunning) {
+      this.stateService.pushEvent({
+        type: 'CLOCK_STOP',
+        timestamp: Date.now(),
+        minuteOccurred,
+        gameTimeMs,
+        period: currentPeriod,
+      });
+    }
+
     const teamId = this.teamId();
     const eventId = this.eventId();
     if (teamId && eventId) {
@@ -912,12 +954,25 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       this.stateService.clearForceCompleted();
 
       const gameTimeMs = this.clockService.elapsedMs();
+      const now = Date.now();
       this.stateService.pushEvent({
         type: 'PERIOD_END',
-        timestamp: Date.now(),
+        timestamp: now,
         minuteOccurred: this.clockService.currentMinute(),
         gameTimeMs,
       });
+
+      // Volleyball has no running clock, so mark the new set start right away.
+      // Clocked sports log PERIOD_START when the coach starts the clock for the new period.
+      if (this.stateService.sportName() === 'Volleyball') {
+        this.stateService.pushEvent({
+          type: 'PERIOD_START',
+          timestamp: now + 1,
+          minuteOccurred: 0,
+          gameTimeMs: 0,
+          period: this.stateService.currentPeriod(),
+        });
+      }
 
       await this.clockService.stop();
       await this.clockService.reset();

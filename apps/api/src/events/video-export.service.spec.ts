@@ -298,14 +298,40 @@ describe('VideoExportService', () => {
       send: vi.fn((body) => body),
     };
 
-    await controller.exportForVideo(teamId, eventId, res as any);
+    await controller.exportForVideo(teamId, eventId, res as any, 'America/Denver');
 
-    expect(mockVideoExportService.generateExport).toHaveBeenCalledWith(teamId, eventId);
+    expect(mockVideoExportService.generateExport).toHaveBeenCalledWith(teamId, eventId, 'America/Denver');
     expect(res.set).toHaveBeenCalledWith({
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': 'attachment; filename="Club 14 Black vs Rival 2026-12-06.apex.json"',
       'Access-Control-Expose-Headers': 'Content-Disposition',
     });
     expect(res.send).toHaveBeenCalledWith(JSON.stringify({ format: 'apex-match-events', version: 1 }, null, 2));
+  });
+
+  it('uses "unknown" sport when team has no sport and respects tz query param for evening local dates', async () => {
+    eventRepo.findOne.mockResolvedValue({
+      id: eventId,
+      type: 'game',
+      opponent: 'Night Owls',
+      // 7:00 PM MST on Dec 6 = 02:00 UTC on Dec 7
+      scheduledAt: new Date('2026-12-07T02:00:00Z'),
+      isHomeGame: true,
+      status: 'in_progress',
+      season: {
+        teamId,
+        team: { name: 'Apex Club', sport: null },
+      },
+    });
+
+    gameEventRepo.find.mockResolvedValue([
+      { id: 'ot1', eventType: 'OVERTIME_START', minuteOccurred: 1, payload: { period: 3, timestamp: 1700009999000 }, createdAt: new Date(1700009999000) },
+    ]);
+
+    const { payload, filename } = await service.generateExport(teamId, eventId, 'America/Denver');
+
+    expect(payload.sport).toBe('unknown');
+    expect(filename).toBe('Apex Club vs Night Owls 2026-12-06.apex.json');
+    expect(payload.periods[0].start).toBe(1700009999000);
   });
 });

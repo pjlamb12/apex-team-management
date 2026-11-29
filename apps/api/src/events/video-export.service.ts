@@ -42,6 +42,7 @@ export class VideoExportService {
   async generateExport(
     teamId: string,
     eventId: string,
+    timeZone?: string,
   ): Promise<{ payload: MatchVideoExport; filename: string }> {
     const event = await this.eventRepo.findOne({
       where: { id: eventId },
@@ -67,7 +68,7 @@ export class VideoExportService {
       }),
     ]);
 
-    const sport = (event.season?.team?.sport?.name || 'soccer').trim().toLowerCase();
+    const sport = (event.season?.team?.sport?.name || 'unknown').trim().toLowerCase() || 'unknown';
     const teamName = event.season?.team?.name || 'Team';
     const opponentName = event.opponentRef?.name || event.opponent || 'Opponent';
 
@@ -119,7 +120,9 @@ export class VideoExportService {
       });
 
       const periodEvents = items.map((i) => i.exportEvent);
-      const startEvent = periodEvents.find((e) => e.type === 'PERIOD_START');
+      const startEvent =
+        periodEvents.find((e) => e.type === 'PERIOD_START') ||
+        periodEvents.find((e) => e.type === 'OVERTIME_START');
       const endEvent = [...periodEvents].reverse().find((e) => e.type === 'PERIOD_END');
       const start = startEvent ? startEvent.timestamp : null;
       const end = endEvent ? endEvent.timestamp : null;
@@ -283,7 +286,13 @@ export class VideoExportService {
       periods,
     };
 
-    const filename = this.buildFilename(teamName, opponentName, event.scheduledAt, exportedAt);
+    const filename = this.buildFilename(
+      teamName,
+      opponentName,
+      event.scheduledAt,
+      exportedAt,
+      timeZone,
+    );
     return { payload, filename };
   }
 
@@ -453,6 +462,7 @@ export class VideoExportService {
     opponentName: string,
     scheduledAt: Date | null,
     exportedAtIso: string,
+    timeZone?: string,
   ): string {
     const sanitize = (str: string): string =>
       str
@@ -462,10 +472,34 @@ export class VideoExportService {
         .trim() || 'Match';
 
     const dateRef = scheduledAt ? new Date(scheduledAt) : new Date(exportedAtIso);
-    const yyyy = dateRef.getUTCFullYear();
-    const mm = String(dateRef.getUTCMonth() + 1).padStart(2, '0');
-    const dd = String(dateRef.getUTCDate()).padStart(2, '0');
+    const formattedDate = this.formatDateForFilename(dateRef, timeZone);
 
-    return `${sanitize(teamName)} vs ${sanitize(opponentName)} ${yyyy}-${mm}-${dd}.apex.json`;
+    return `${sanitize(teamName)} vs ${sanitize(opponentName)} ${formattedDate}.apex.json`;
+  }
+
+  private formatDateForFilename(date: Date, timeZone?: string): string {
+    if (timeZone) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(date);
+        const year = parts.find((p) => p.type === 'year')?.value;
+        const month = parts.find((p) => p.type === 'month')?.value;
+        const day = parts.find((p) => p.type === 'day')?.value;
+        if (year && month && day) {
+          return `${year}-${month}-${day}`;
+        }
+      } catch {
+        // Invalid IANA timezone; fall back to UTC date below
+      }
+    }
+
+    const yyyy = date.getUTCFullYear();
+    const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(date.getUTCDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   }
 }
