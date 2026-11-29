@@ -243,11 +243,8 @@ export class EventLogViewComponent {
   }
 
   protected async undo(): Promise<void> {
-    const activeEvents = this.stateService.events().filter(e => e.status !== 'deleted');
-    if (activeEvents.length > 0) {
-      const lastEvent = activeEvents[activeEvents.length - 1];
-      this.stateService.undo();
-      
+    const lastEvent = this.stateService.undo();
+    if (lastEvent) {
       // If we undid a PERIOD_END, sync the reverted period back to the database
       if (lastEvent.type === 'PERIOD_END') {
         const teamId = this.stateService.teamId();

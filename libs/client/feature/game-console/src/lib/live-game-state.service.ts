@@ -80,6 +80,8 @@ export interface BasketballBoxScorePlayer {
   plusMinusFormatted: string;
 }
 
+const NON_UNDOABLE_EVENT_TYPES = new Set(['PERIOD_START', 'CLOCK_START', 'CLOCK_STOP']);
+
 @Injectable({
   providedIn: 'root',
 })
@@ -166,7 +168,9 @@ export class LiveGameStateService {
   public readonly bonusThreshold = this._bonusThreshold.asReadonly();
   public readonly doubleBonusThreshold = this._doubleBonusThreshold.asReadonly();
   public readonly timeoutsLimit = this._timeoutsLimit.asReadonly();
-  public readonly canUndo = computed(() => this._events().some((e) => e.status !== 'deleted'));
+  public readonly canUndo = computed(() =>
+    this._events().some((e) => e.status !== 'deleted' && !NON_UNDOABLE_EVENT_TYPES.has(e.type))
+  );
 
   public readonly basketballFouls = computed(() => {
     const events = this._events().filter((e) => e.status !== 'deleted');
@@ -1541,34 +1545,53 @@ export class LiveGameStateService {
     });
   }
 
-  public undo(): void {
-    this._events.update((prev) => {
-      const activeEvents = prev.filter((e) => e.status !== 'deleted');
-      if (activeEvents.length === 0) return prev;
+  public undo(): GameEvent | null {
+    const prev = this._events();
+    const undoableEvents = prev.filter(
+      (e) => e.status !== 'deleted' && !NON_UNDOABLE_EVENT_TYPES.has(e.type)
+    );
+    if (undoableEvents.length === 0) return null;
 
-      const lastActive = activeEvents[activeEvents.length - 1];
+    const lastActive = undoableEvents[undoableEvents.length - 1];
 
+    this._events.update((current) => {
       if (lastActive.type === 'POSITION_SWAP') {
-        const toDelete = new Set<any>();
-        for (let i = activeEvents.length - 1; i >= 0; i--) {
-          if (activeEvents[i].type === 'POSITION_SWAP') {
-            toDelete.add(activeEvents[i]);
+        const toDelete = new Set<GameEvent>();
+        for (let i = undoableEvents.length - 1; i >= 0; i--) {
+          if (undoableEvents[i].type === 'POSITION_SWAP') {
+            toDelete.add(undoableEvents[i]);
           } else {
             break;
           }
         }
-        return prev.map((e) =>
+        return current.map((e) =>
           toDelete.has(e) ? { ...e, status: 'deleted', synced: false } : e
         );
       }
 
-      return prev.map((e) =>
-        e === lastActive ? { ...e, status: 'deleted', synced: false } : e
-      );
+      const nextPeriodAfterEnd =
+        lastActive.type === 'PERIOD_END' ? (Number(lastActive['period']) || 1) + 1 : null;
+
+      return current.map((e) => {
+        if (e === lastActive) {
+          return { ...e, status: 'deleted', synced: false };
+        }
+        if (
+          nextPeriodAfterEnd !== null &&
+          e.status !== 'deleted' &&
+          e.type === 'PERIOD_START' &&
+          (Number(e['period']) || 1) === nextPeriodAfterEnd
+        ) {
+          return { ...e, status: 'deleted', synced: false };
+        }
+        return e;
+      });
     });
+
     this.recomputePeriodFromEvents();
     this.save();
     this.cleanStagedSubs();
+    return lastActive;
   }
 
   public deleteEvent(id: string): void {
@@ -1582,27 +1605,7 @@ export class LiveGameStateService {
   }
 
   public undoLastEvent(): GameEvent | null {
-    const events = this._events();
-    for (let i = events.length - 1; i >= 0; i--) {
-      if (events[i].status !== 'deleted') {
-        const target = events[i];
-        if (target.type === 'POSITION_SWAP') {
-          this.undo();
-          return target;
-        }
-        if (target.id) {
-          this.deleteEvent(target.id);
-        } else {
-          this._events.update((prev) =>
-            prev.map((e, idx) => (idx === i ? { ...e, status: 'deleted', synced: false } : e))
-          );
-          this.recomputePeriodFromEvents();
-          this.save();
-        }
-        return target;
-      }
-    }
-    return null;
+    return this.undo();
   }
 
   public setFoulLimit(limit: number): void {

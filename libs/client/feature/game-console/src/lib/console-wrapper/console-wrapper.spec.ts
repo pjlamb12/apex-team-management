@@ -793,6 +793,44 @@ describe('ConsoleWrapper', () => {
         { type: 'PERIOD_END', period: 1 },
         { type: 'PERIOD_START', period: 2 },
       ]);
+
+      // Undoing the set transition reverts PERIOD_END and cleans up the orphaned Set 2 PERIOD_START
+      component['handleUndoAction']();
+      const activeAfterUndo = stateService.events().filter((e) => e.status !== 'deleted');
+      expect(activeAfterUndo).toEqual([]);
+      expect(stateService.currentPeriod()).toBe(1);
+    });
+
+    it('should skip PERIOD_START, CLOCK_STOP, and CLOCK_START when undoing the last stat', () => {
+      stateService.setSportName('Soccer');
+      stateService.setEvents([]);
+
+      clockServiceMock.isRunning.set(false);
+      component['startClock'](); // PERIOD_START
+      expect(stateService.canUndo()).toBe(false);
+
+      stateService.pushEvent({
+        type: 'GOAL',
+        playerId: 'p1',
+        minuteOccurred: 5,
+        timestamp: Date.now() + 10,
+      });
+      expect(stateService.canUndo()).toBe(true);
+
+      clockServiceMock.isRunning.set(true);
+      component['stopClock'](); // CLOCK_STOP
+
+      clockServiceMock.isRunning.set(false);
+      component['startClock'](); // CLOCK_START
+
+      // Undo should delete GOAL, leaving PERIOD_START, CLOCK_STOP, and CLOCK_START intact
+      component['handleUndoAction']();
+      const activeTypes = stateService
+        .events()
+        .filter((e) => e.status !== 'deleted')
+        .map((e) => e.type);
+      expect(activeTypes).toEqual(['PERIOD_START', 'CLOCK_STOP', 'CLOCK_START']);
+      expect(stateService.canUndo()).toBe(false);
     });
   });
 });
