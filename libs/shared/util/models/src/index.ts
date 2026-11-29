@@ -15,3 +15,5 @@ export * from './lib/match-recap.model';
 export * from './lib/awards.model';
 export * from './lib/idp.model';
 export * from './lib/tactic-play.model';
+export * from './lib/match-scoring.util';
+export * from './lib/video-export.model';

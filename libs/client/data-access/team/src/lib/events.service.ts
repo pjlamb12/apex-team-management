@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable, from, tap, map, catchError } from 'rxjs';
 import { RuntimeConfigLoaderService } from 'runtime-config-loader';
 import { Season, League, Opponent, MatchRecapOptions, MatchRecapResponse, LineupEntry } from '@apex-team/shared/util/models';
@@ -399,5 +399,12 @@ export class EventsService {
       `${this.apiUrl}/teams/${teamId}/events/${eventId}/recap/prompt`,
       { params },
     );
+  }
+
+  exportMatchForVideo(teamId: string, eventId: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.apiUrl}/teams/${teamId}/events/${eventId}/video-export`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 }

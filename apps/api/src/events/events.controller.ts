@@ -10,12 +10,15 @@ import {
   Request,
   ParseUUIDPipe,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { EventsService } from './events.service';
 import { LineupEntriesService } from './lineup-entries.service';
 import { WeatherService } from './weather.service';
 import { MatchRecapService } from './recap/match-recap.service';
+import { VideoExportService } from './video-export.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { CreateBulkEventsDto } from './dto/create-bulk-events.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -39,6 +42,7 @@ export class EventsController {
     private readonly weatherService: WeatherService,
     private readonly playingTimeValidationService: PlayingTimeValidationService,
     private readonly matchRecapService: MatchRecapService,
+    private readonly videoExportService: VideoExportService,
   ) {}
 
   @Post(':eventId/weather/refresh')
@@ -131,6 +135,22 @@ export class EventsController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
   ) {
     return this.eventsService.getGameEvents(eventId);
+  }
+
+  @Get(':eventId/video-export')
+  @TeamRoles(TeamRole.HEAD_COACH, TeamRole.ASSISTANT)
+  async exportForVideo(
+    @Param('teamId', ParseUUIDPipe) teamId: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Res() res: Response,
+  ) {
+    const { payload, filename } = await this.videoExportService.generateExport(teamId, eventId);
+    res.set({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Access-Control-Expose-Headers': 'Content-Disposition',
+    });
+    return res.send(JSON.stringify(payload, null, 2));
   }
 
   @Post(':eventId/game-events')

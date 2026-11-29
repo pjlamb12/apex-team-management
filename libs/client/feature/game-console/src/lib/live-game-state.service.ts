@@ -1,5 +1,15 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { Player, LineupEntry, StagedSub, getPositionFromSlot, getDefaultSlots } from '@apex-team/shared/util/models';
+import {
+  Player,
+  LineupEntry,
+  StagedSub,
+  getPositionFromSlot,
+  getDefaultSlots,
+  getVolleyballPointWinner,
+  getVolleyballSetWinner,
+  getBasketballPointDelta,
+  getSoccerGoalDelta,
+} from '@apex-team/shared/util/models';
 
 export interface GameEvent {
   id?: string;
@@ -239,13 +249,9 @@ export class LiveGameStateService {
       let oppPts = 0;
 
       periodEvents.forEach((e) => {
-        if (e.type === 'MADE_1PT') teamPts += 1;
-        else if (e.type === 'MADE_2PT') teamPts += 2;
-        else if (e.type === 'MADE_3PT') teamPts += 3;
-        else if (e.type === 'OPPONENT_SCORE') {
-          const pts = Number(e['points'] ?? e['payload']?.points ?? 2);
-          oppPts += pts;
-        }
+        const delta = getBasketballPointDelta(e);
+        teamPts += delta.team;
+        oppPts += delta.opponent;
       });
 
       teamRunning += teamPts;
@@ -414,22 +420,13 @@ export class LiveGameStateService {
 
     for (let p = 1; p <= currentPeriod; p++) {
       const setEvents = events.filter((e) => e['period'] === p);
-      const teamPoints = setEvents.filter(
-        (e) => e.type === 'KILL' || e.type === 'ACE' || e.type === 'BLOCK' || e.type === 'POINT_WON'
-      ).length;
-      const opponentPoints = setEvents.filter(
-        (e) =>
-          e.type === 'SERVICE_ERROR' ||
-          e.type === 'HITTING_ERROR' ||
-          e.type === 'SET_ERROR' ||
-          (e.type === 'SERVE_RECEIVE' &&
-            (e['payload']?.score === 0 || e['score'] === 0) &&
-            !e['payload']?.isOverpass &&
-            !e['isOverpass'] &&
-            e['payload']?.quality !== 'OVERPASS') ||
-          e.type === 'POINT_LOST' ||
-          e.type === 'OPPONENT_GOAL'
-      ).length;
+      let teamPoints = 0;
+      let opponentPoints = 0;
+      for (const e of setEvents) {
+        const winner = getVolleyballPointWinner(e);
+        if (winner === 'us') teamPoints++;
+        else if (winner === 'them') opponentPoints++;
+      }
 
       boxScore.push({
         setNumber: p,
@@ -455,22 +452,19 @@ export class LiveGameStateService {
       return { winner, score, forced: true };
     }
 
-    const isDecidingSet = this._currentPeriod() === this._bestOfSets();
-    const goal = isDecidingSet ? this._decidingSetScoreGoal() : this._setScoreGoal();
-    const cap = isDecidingSet ? this._decidingSetPointCap() : this._pointCap();
-    const winBy2 = this._winByTwo();
+    const winner = getVolleyballSetWinner(score.team, score.opponent, this._currentPeriod(), {
+      bestOfSets: this._bestOfSets(),
+      setScoreGoal: this._setScoreGoal(),
+      winByTwo: this._winByTwo(),
+      pointCap: this._pointCap(),
+      decidingSetScoreGoal: this._decidingSetScoreGoal(),
+      decidingSetPointCap: this._decidingSetPointCap(),
+    });
 
-    const isTeamSetWon = (sTeam: number, sOpp: number) => {
-      if (sTeam < goal) return false;
-      if (cap !== null && cap > 0 && sTeam >= cap) return true;
-      if (winBy2) return sTeam - sOpp >= 2;
-      return true;
-    };
-
-    if (isTeamSetWon(score.team, score.opponent)) {
+    if (winner === 'us') {
       return { winner: 'team' as const, score };
     }
-    if (isTeamSetWon(score.opponent, score.team)) {
+    if (winner === 'them') {
       return { winner: 'opponent' as const, score };
     }
 
@@ -700,42 +694,32 @@ export class LiveGameStateService {
     if (sport === 'Volleyball') {
       const currentPeriod = this._currentPeriod();
       const setEvents = events.filter((e) => e['period'] === currentPeriod);
-      
-      const team = setEvents.filter(
-        (e) => e.type === 'KILL' || e.type === 'ACE' || e.type === 'BLOCK' || e.type === 'POINT_WON'
-      ).length;
-
-      const opponent = setEvents.filter(
-        (e) =>
-          e.type === 'SERVICE_ERROR' ||
-          e.type === 'HITTING_ERROR' ||
-          e.type === 'SET_ERROR' ||
-          (e.type === 'SERVE_RECEIVE' &&
-            (e['payload']?.score === 0 || e['score'] === 0) &&
-            !e['payload']?.isOverpass &&
-            !e['isOverpass'] &&
-            e['payload']?.quality !== 'OVERPASS') ||
-          e.type === 'POINT_LOST' ||
-          e.type === 'OPPONENT_GOAL'
-      ).length;
+      let team = 0;
+      let opponent = 0;
+      for (const e of setEvents) {
+        const winner = getVolleyballPointWinner(e);
+        if (winner === 'us') team++;
+        else if (winner === 'them') opponent++;
+      }
 
       return { team, opponent };
     } else if (sport === 'Basketball') {
       let team = 0;
       let opponent = 0;
       events.forEach((e) => {
-        if (e.type === 'MADE_1PT') team += 1;
-        else if (e.type === 'MADE_2PT') team += 2;
-        else if (e.type === 'MADE_3PT') team += 3;
-        else if (e.type === 'OPPONENT_SCORE') {
-          const pts = Number(e['points'] ?? e['payload']?.points ?? 2);
-          opponent += pts;
-        }
+        const delta = getBasketballPointDelta(e);
+        team += delta.team;
+        opponent += delta.opponent;
       });
       return { team, opponent };
     } else {
-      const team = events.filter((e) => e.type === 'GOAL' || e.type === 'OPPONENT_OWN_GOAL').length;
-      const opponent = events.filter((e) => e.type === 'OPPONENT_GOAL' || e.type === 'OWN_GOAL').length;
+      let team = 0;
+      let opponent = 0;
+      events.forEach((e) => {
+        const delta = getSoccerGoalDelta(e);
+        team += delta.team;
+        opponent += delta.opponent;
+      });
       return { team, opponent };
     }
   });
@@ -753,22 +737,13 @@ export class LiveGameStateService {
 
     for (let p = 1; p < this._currentPeriod(); p++) {
       const setEvents = events.filter((e) => e['period'] === p);
-      const teamPoints = setEvents.filter(
-        (e) => e.type === 'KILL' || e.type === 'ACE' || e.type === 'BLOCK' || e.type === 'POINT_WON'
-      ).length;
-      const opponentPoints = setEvents.filter(
-        (e) =>
-          e.type === 'SERVICE_ERROR' ||
-          e.type === 'HITTING_ERROR' ||
-          e.type === 'SET_ERROR' ||
-          (e.type === 'SERVE_RECEIVE' &&
-            (e['payload']?.score === 0 || e['score'] === 0) &&
-            !e['payload']?.isOverpass &&
-            !e['isOverpass'] &&
-            e['payload']?.quality !== 'OVERPASS') ||
-          e.type === 'POINT_LOST' ||
-          e.type === 'OPPONENT_GOAL'
-      ).length;
+      let teamPoints = 0;
+      let opponentPoints = 0;
+      for (const e of setEvents) {
+        const winner = getVolleyballPointWinner(e);
+        if (winner === 'us') teamPoints++;
+        else if (winner === 'them') opponentPoints++;
+      }
 
       if (teamPoints > opponentPoints) {
         teamSets++;

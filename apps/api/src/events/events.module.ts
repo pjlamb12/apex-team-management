@@ -6,6 +6,7 @@ import { ICalService } from './ical.service';
 import { WeatherService } from './weather.service';
 import { GeminiService } from './recap/gemini.service';
 import { MatchRecapService } from './recap/match-recap.service';
+import { VideoExportService } from './video-export.service';
 import { EventsController } from './events.controller';
 import { EventEntity } from '../entities/event.entity';
 import { EventNoteEntity } from '../entities/event-note.entity';
@@ -56,6 +57,7 @@ import { AnalyticsModule } from '../analytics/analytics.module';
     WeatherService,
     GeminiService,
     MatchRecapService,
+    VideoExportService,
   ],
   exports: [
     EventsService,
@@ -64,6 +66,7 @@ import { AnalyticsModule } from '../analytics/analytics.module';
     WeatherService,
     GeminiService,
     MatchRecapService,
+    VideoExportService,
   ],
 })
 export class EventsModule {}
