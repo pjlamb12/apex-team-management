@@ -7,6 +7,19 @@
     </ion-buttons>
     <ion-title>Game Summary</ion-title>
     <ion-buttons slot="end">
+      @if (game()?.type === 'game') {
+        <ion-button
+          (click)="exportForVideo()"
+          [disabled]="isExportingVideo()"
+          class="export-video-header-btn"
+          color="secondary"
+          title="Export match event log for video tagging (.apex.json)"
+        >
+          <ion-icon slot="start" name="film-outline"></ion-icon>
+          <span class="font-bold text-xs hidden sm:inline">Export for video</span>
+          <span class="font-bold text-xs sm:hidden">Video</span>
+        </ion-button>
+      }
       <ion-button (click)="openAwardBadgesModal()" class="match-awards-header-btn" color="warning">
         <ion-icon slot="start" name="trophy-outline"></ion-icon>
         <span class="font-bold text-xs">Honors</span>

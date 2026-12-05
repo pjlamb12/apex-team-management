@@ -137,7 +137,9 @@ export class EventLogViewComponent {
       case 'CORNER_KICK':
       case 'OPPONENT_CORNER_KICK': return 'flag-outline';
       case 'PERIOD_START':
-      case 'PERIOD_END': return 'time-outline';
+      case 'PERIOD_END':
+      case 'CLOCK_START':
+      case 'CLOCK_STOP': return 'time-outline';
       case 'KILL': return 'flash-outline';
       case 'ACE': return 'ribbon-outline';
       case 'BLOCK': return 'shield-outline';
@@ -193,7 +195,9 @@ export class EventLogViewComponent {
       case 'CORNER_KICK': return 'secondary';
       case 'OPPONENT_CORNER_KICK': return 'medium';
       case 'PERIOD_START':
-      case 'PERIOD_END': return 'medium';
+      case 'PERIOD_END':
+      case 'CLOCK_START':
+      case 'CLOCK_STOP': return 'medium';
       case 'KILL': return 'success';
       case 'ACE': return 'success';
       case 'BLOCK': return 'primary';
@@ -239,11 +243,8 @@ export class EventLogViewComponent {
   }
 
   protected async undo(): Promise<void> {
-    const activeEvents = this.stateService.events().filter(e => e.status !== 'deleted');
-    if (activeEvents.length > 0) {
-      const lastEvent = activeEvents[activeEvents.length - 1];
-      this.stateService.undo();
-      
+    const lastEvent = this.stateService.undo();
+    if (lastEvent) {
       // If we undid a PERIOD_END, sync the reverted period back to the database
       if (lastEvent.type === 'PERIOD_END') {
         const teamId = this.stateService.teamId();

@@ -733,4 +733,104 @@ describe('ConsoleWrapper', () => {
       expect(stateService.score().team).toBe(0);
     });
   });
+
+  describe('PERIOD_START & Clock Stoppage Logging', () => {
+    it('should log PERIOD_START on first startClock in a period, CLOCK_STOP on pause, and CLOCK_START on resume', () => {
+      stateService.setSportName('Soccer');
+      stateService.setEvents([]);
+
+      clockServiceMock.isRunning.set(false);
+      component['startClock']();
+
+      let events = stateService.events();
+      expect(events.map((e) => e.type)).toEqual(['PERIOD_START']);
+      expect(events[0]['period']).toBe(1);
+      expect(typeof events[0].timestamp).toBe('number');
+
+      // Pause while running -> logs CLOCK_STOP
+      clockServiceMock.isRunning.set(true);
+      component['stopClock']();
+
+      events = stateService.events();
+      expect(events.map((e) => e.type)).toEqual(['PERIOD_START', 'CLOCK_STOP']);
+
+      // Resume in same period -> logs CLOCK_START (not a duplicate PERIOD_START)
+      clockServiceMock.isRunning.set(false);
+      component['startClock']();
+
+      events = stateService.events();
+      expect(events.map((e) => e.type)).toEqual(['PERIOD_START', 'CLOCK_STOP', 'CLOCK_START']);
+    });
+
+    it('should log a new PERIOD_START when starting the clock in period 2 after halftime', async () => {
+      stateService.setSportName('Soccer');
+      stateService.setEvents([]);
+
+      // Kickoff 1H
+      clockServiceMock.isRunning.set(false);
+      component['startClock']();
+
+      // End 1H -> advances to period 2
+      await component['executeNextPeriod']();
+      expect(stateService.currentPeriod()).toBe(2);
+
+      // Kickoff 2H -> logs PERIOD_START for period 2
+      clockServiceMock.isRunning.set(false);
+      component['startClock']();
+
+      const periodStarts = stateService.events().filter((e) => e.type === 'PERIOD_START');
+      expect(periodStarts.map((e) => e['period'])).toEqual([1, 2]);
+    });
+
+    it('should log PERIOD_START for the next set in Volleyball when transitioning sets', async () => {
+      stateService.setSportName('Volleyball');
+      stateService.setEvents([]);
+
+      await component['executeNextPeriod']();
+
+      const events = stateService.events();
+      expect(events.map((e) => ({ type: e.type, period: e['period'] }))).toEqual([
+        { type: 'PERIOD_END', period: 1 },
+        { type: 'PERIOD_START', period: 2 },
+      ]);
+
+      // Undoing the set transition reverts PERIOD_END and cleans up the orphaned Set 2 PERIOD_START
+      component['handleUndoAction']();
+      const activeAfterUndo = stateService.events().filter((e) => e.status !== 'deleted');
+      expect(activeAfterUndo).toEqual([]);
+      expect(stateService.currentPeriod()).toBe(1);
+    });
+
+    it('should skip PERIOD_START, CLOCK_STOP, and CLOCK_START when undoing the last stat', () => {
+      stateService.setSportName('Soccer');
+      stateService.setEvents([]);
+
+      clockServiceMock.isRunning.set(false);
+      component['startClock'](); // PERIOD_START
+      expect(stateService.canUndo()).toBe(false);
+
+      stateService.pushEvent({
+        type: 'GOAL',
+        playerId: 'p1',
+        minuteOccurred: 5,
+        timestamp: Date.now() + 10,
+      });
+      expect(stateService.canUndo()).toBe(true);
+
+      clockServiceMock.isRunning.set(true);
+      component['stopClock'](); // CLOCK_STOP
+
+      clockServiceMock.isRunning.set(false);
+      component['startClock'](); // CLOCK_START
+
+      // Undo should delete GOAL, leaving PERIOD_START, CLOCK_STOP, and CLOCK_START intact
+      component['handleUndoAction']();
+      const activeTypes = stateService
+        .events()
+        .filter((e) => e.status !== 'deleted')
+        .map((e) => e.type);
+      expect(activeTypes).toEqual(['PERIOD_START', 'CLOCK_STOP', 'CLOCK_START']);
+      expect(stateService.canUndo()).toBe(false);
+    });
+  });
 });
