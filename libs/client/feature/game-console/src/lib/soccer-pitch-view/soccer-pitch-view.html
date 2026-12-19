@@ -98,7 +98,7 @@
           </span>
         </div>
         <span class="player-name text-[10px] font-bold text-ap-text bg-ap-bg/85 px-2 py-0.5 rounded shadow-md mt-1 whitespace-nowrap border border-white/10">
-          {{ player.lastName }}
+          {{ player.lastName || player.firstName }}
         </span>
         @if (showPlaytime()) {
           <span class="text-[9px] font-mono text-white bg-black/50 px-1.5 rounded-sm mt-0.5 border border-white/5">
@@ -147,7 +147,7 @@
           </span>
         </div>
         <span class="player-name text-[10px] font-bold text-white bg-green-700 px-2 py-0.5 rounded shadow-md mt-1 whitespace-nowrap border border-green-400">
-          {{ player.lastName }}
+          {{ player.lastName || player.firstName }}
         </span>
         @if (showPlaytime()) {
           <span class="text-[9px] font-mono text-white bg-black/50 px-1.5 rounded-sm mt-0.5 border border-white/5">

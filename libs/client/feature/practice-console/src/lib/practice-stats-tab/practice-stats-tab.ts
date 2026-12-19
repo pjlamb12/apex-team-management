@@ -376,15 +376,19 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
   }
 
   protected getPlayerShortName(player: PlayerEntity): string {
-    const firstInitial = player.firstName ? `${player.firstName.charAt(0)}.` : '';
-    return `${player.jerseyNumber !== null && player.jerseyNumber !== undefined ? '#' + player.jerseyNumber + ' ' : ''}${player.lastName}, ${firstInitial}`;
+    const jersey = player.jerseyNumber !== null && player.jerseyNumber !== undefined ? `#${player.jerseyNumber} ` : '';
+    if (player.lastName) {
+      const firstInitial = player.firstName ? `, ${player.firstName.charAt(0)}.` : '';
+      return `${jersey}${player.lastName}${firstInitial}`;
+    }
+    return `${jersey}${player.firstName}`;
   }
 
   protected getPlayerNameById(playerId: string | null | undefined): string {
     if (!playerId) return 'Unknown Player';
     const player = this.players().find((p) => p.id === playerId);
     if (!player) return 'Unknown Player';
-    return `${player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : ''}${player.lastName}, ${player.firstName ? player.firstName.charAt(0) + '.' : ''}`;
+    return this.getPlayerShortName(player);
   }
 
   protected getEventLabel(e: any): string {

@@ -88,6 +88,21 @@ describe('RotationService', () => {
       expect(suggestions).toContainEqual({ inPlayerId: 'p6', outPlayerId: 'p3' });
       expect(suggestions).toContainEqual({ inPlayerId: 'p7', outPlayerId: 'p4' });
     });
+
+    it('should match multi-position players across any of their preferred positions', () => {
+      mockStateService.activePlayers.set([
+        { id: 'a1', name: 'Active 1', preferredPosition: 'Midfield', slotIndex: 1 },
+        { id: 'a2', name: 'Active 2', preferredPosition: 'Forward', slotIndex: 2 },
+      ]);
+      mockStateService.benchPlayers.set([
+        { id: 'b1', name: 'Utility Bench', preferredPosition: 'Forward, Midfield' },
+      ]);
+      mockPlaytimeService.playtimeMap.set({ a1: 500, a2: 300, b1: 0 });
+
+      const suggestions = service.generateSuggestions({ mode: 'POSITION' } as any);
+
+      expect(suggestions).toEqual([{ inPlayerId: 'b1', outPlayerId: 'a1' }]);
+    });
   });
 
   describe('CONSTRAINT mode', () => {
