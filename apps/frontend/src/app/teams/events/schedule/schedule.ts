@@ -314,10 +314,11 @@ export class Schedule implements OnDestroy {
   protected async presentLeagueModal(league?: League): Promise<void> {
     const seasonId = this.selectedSeasonId();
     if (!seasonId) return;
+    const season = this.seasons().find((s) => s.id === seasonId);
 
     const modal = await this.modalCtrl.create({
       component: (await import('./league-modal/league-modal')).LeagueModal,
-      componentProps: { league }
+      componentProps: { league, season, teamId: this.teamId }
     });
     await modal.present();
 

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, inject, signal, computed } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
@@ -24,7 +24,7 @@ import { firstValueFrom } from 'rxjs';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
 import { LocationService, LocationEntity, TeamService } from '@apex-team/client/data-access/team';
 import { LocationModal } from '@apex-team/client/ui/location-modal';
-import { League, LeagueType } from '@apex-team/shared/util/models';
+import { League, LeagueType, Season } from '@apex-team/shared/util/models';
 
 @Component({
   selector: 'app-league-modal',
@@ -52,6 +52,7 @@ import { League, LeagueType } from '@apex-team/shared/util/models';
 })
 export class LeagueModal implements OnInit {
   @Input() league?: League;
+  @Input() season?: Season;
   @Input() teamId!: string;
 
   private readonly fb = inject(FormBuilder);
@@ -61,11 +62,19 @@ export class LeagueModal implements OnInit {
 
   protected locations = signal<LocationEntity[]>([]);
   protected team = signal<any | null>(null);
+  protected teamLoaded = signal(false);
+
+  protected sportName = computed(() => this.team()?.sport?.name ?? '');
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
+  protected isBasketball = computed(() => this.sportName() === 'Basketball');
+  protected isIndoor = computed(() => this.isVolleyball() || this.isBasketball());
 
   protected form = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
     type: ['league' as LeagueType, [Validators.required]],
     isActive: [true],
+    startDate: [''],
+    endDate: [''],
     playersOnField: [11, [Validators.required, Validators.min(1)]],
     periodCount: [2, [Validators.required, Validators.min(1)]],
     periodLengthMinutes: [45, [Validators.required, Validators.min(1)]],
@@ -91,6 +100,8 @@ export class LeagueModal implements OnInit {
         name: this.league.name,
         type: this.league.type,
         isActive: this.league.isActive,
+        startDate: this.league.startDate ? this.league.startDate.slice(0, 10) : '',
+        endDate: this.league.endDate ? this.league.endDate.slice(0, 10) : '',
         playersOnField: this.league.playersOnField || 11,
         periodCount: this.league.periodCount || 2,
         periodLengthMinutes: this.league.periodLengthMinutes || 45,
@@ -109,6 +120,8 @@ export class LeagueModal implements OnInit {
     if (this.teamId) {
       void this.loadLocations(this.teamId);
       void this.loadTeam(this.teamId);
+    } else {
+      this.teamLoaded.set(true);
     }
   }
 
@@ -116,8 +129,25 @@ export class LeagueModal implements OnInit {
     try {
       const teamDetails = await this.teamService.getTeam(teamId);
       this.team.set(teamDetails);
+      if (!this.league) {
+        const sport = teamDetails?.sport?.name;
+        if (sport === 'Volleyball') {
+          this.form.patchValue({
+            playersOnField: 6,
+            periodCount: this.form.value.bestOfSets ?? 5,
+          });
+        } else if (sport === 'Basketball') {
+          this.form.patchValue({
+            playersOnField: 5,
+            periodCount: 4,
+            periodLengthMinutes: 10,
+          });
+        }
+      }
     } catch (e) {
       console.error('Failed to load team details', e);
+    } finally {
+      this.teamLoaded.set(true);
     }
   }
 
@@ -162,10 +192,42 @@ export class LeagueModal implements OnInit {
       return;
     }
     const rawValue = this.form.getRawValue();
-    const value = {
-      ...rawValue,
-      homeLocationId: rawValue.homeLocationId || null,
+    const dateFields = {
+      startDate: rawValue.startDate || null,
+      endDate: rawValue.endDate || null,
     };
-    await this.modalCtrl.dismiss(value, 'confirm');
+    if (this.isVolleyball()) {
+      const { periodLengthMinutes: _omitPeriodLen, ...rest } = rawValue;
+      await this.modalCtrl.dismiss(
+        {
+          ...rest,
+          ...dateFields,
+          playersOnField: 6,
+          periodCount: rawValue.bestOfSets ?? 5,
+          homeLocationId: rawValue.homeLocationId || null,
+        },
+        'confirm'
+      );
+      return;
+    }
+
+    const {
+      bestOfSets: _b,
+      setScoreGoal: _s,
+      winByTwo: _w,
+      pointCap: _p,
+      decidingSetScoreGoal: _ds,
+      decidingSetPointCap: _dp,
+      ...timedFormatValue
+    } = rawValue;
+
+    await this.modalCtrl.dismiss(
+      {
+        ...timedFormatValue,
+        ...dateFields,
+        homeLocationId: rawValue.homeLocationId || null,
+      },
+      'confirm'
+    );
   }
 }

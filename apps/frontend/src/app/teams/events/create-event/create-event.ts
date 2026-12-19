@@ -282,12 +282,13 @@ export class CreateEvent {
       playersOnField: league.playersOnField || 11,
     };
 
+    const season = this.activeSeason();
     if (isHome) {
-      patches.uniformColor = league.defaultHomeColor ?? '';
+      patches.uniformColor = league.defaultHomeColor || season?.defaultHomeColor || '';
       patches.locationId = league.homeLocationId ?? '';
       patches.locationName = league.defaultHomeVenue ?? '';
     } else {
-      patches.uniformColor = league.defaultAwayColor ?? '';
+      patches.uniformColor = league.defaultAwayColor || season?.defaultAwayColor || '';
       patches.locationId = '';
       patches.locationName = '';
     }
