@@ -17,7 +17,7 @@
   @if (selectedActivePlayer(); as p) {
     <div class="mb-3 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-center justify-between gap-2 text-xs animate-fadeIn">
       <div class="text-ap-text">
-        <span class="font-bold text-amber-500">{{ p.firstName }} {{ p.lastName }}</span> selected on pitch
+        <span class="font-bold text-amber-500">{{ p.firstName }} {{ p.lastName }}</span> selected on {{ (sportName() === 'Volleyball' || sportName() === 'Basketball') ? 'court' : 'pitch' }}
       </div>
       <ion-button size="small" color="warning" fill="outline" class="font-bold m-0 text-xs" (click)="moveSelectedToBench.emit()">
         Move to Bench

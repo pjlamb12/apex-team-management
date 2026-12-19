@@ -35,7 +35,7 @@ import {
 import { addIcons } from 'ionicons';
 import { saveOutline, calendarOutline, barChartOutline, addOutline } from 'ionicons/icons';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
-import { SeasonsService } from '@apex-team/client/data-access/team';
+import { SeasonsService, TeamService } from '@apex-team/client/data-access/team';
 import { Season, SeasonStats } from '@apex-team/shared/util/models';
 
 @Component({
@@ -96,12 +96,14 @@ export class SeasonDetail {
 
   private readonly router = inject(Router);
   private readonly seasonsService = inject(SeasonsService);
+  private readonly teamService = inject(TeamService, { optional: true });
   protected readonly fb = inject(FormBuilder);
 
   protected isEdit = signal(false);
   protected isLoading = signal(false);
   protected isSaving = signal(false);
   protected errorMessage = signal<string | null>(null);
+  protected sportName = signal<string>('Soccer');
 
   protected stats = signal<SeasonStats | null>(null);
   protected isLoadingStats = signal(false);
@@ -110,14 +112,36 @@ export class SeasonDetail {
   protected statCards = computed(() => {
     const s = this.stats();
     if (!s) return [];
-    
+    const sport = this.sportName();
+    const diffColor = s.goalDifference > 0 ? 'success' : s.goalDifference < 0 ? 'danger' : 'medium';
+
+    if (sport === 'Volleyball') {
+      return [
+        { label: 'Wins', value: s.wins },
+        { label: 'Losses', value: s.losses },
+        { label: 'Sets Won', value: s.goalsFor },
+        { label: 'Sets Lost', value: s.goalsAgainst },
+        { label: 'Set Diff', value: s.goalDifference, color: diffColor },
+      ];
+    }
+
+    if (sport === 'Basketball') {
+      return [
+        { label: 'Wins', value: s.wins },
+        { label: 'Losses', value: s.losses },
+        { label: 'PF', value: s.goalsFor },
+        { label: 'PA', value: s.goalsAgainst },
+        { label: 'Diff', value: s.goalDifference, color: diffColor },
+      ];
+    }
+
     return [
       { label: 'Wins', value: s.wins },
       { label: 'Losses', value: s.losses },
       { label: 'Draws', value: s.draws },
       { label: 'GF', value: s.goalsFor },
       { label: 'GA', value: s.goalsAgainst },
-      { label: 'GD', value: s.goalDifference, color: s.goalDifference > 0 ? 'success' : s.goalDifference < 0 ? 'danger' : 'medium' },
+      { label: 'GD', value: s.goalDifference, color: diffColor },
     ];
   });
 
@@ -138,6 +162,14 @@ export class SeasonDetail {
     effect(() => {
       const sId = this._seasonId();
       const tId = this._teamId();
+      if (tId && this.teamService) {
+        void this.teamService
+          .getTeam(tId)
+          .then((t) => {
+            if (t?.sport?.name) this.sportName.set(t.sport.name);
+          })
+          .catch(() => undefined);
+      }
       if (sId && sId !== 'new') {
         this.isEdit.set(true);
         void this.loadSeason(sId);
