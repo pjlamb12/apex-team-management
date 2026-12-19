@@ -15,6 +15,7 @@ import {
   IonToggle,
 } from '@ionic/angular/standalone';
 import { PlayerEntity } from '@apex-team/client/data-access/team';
+import { formatPreferredPositions, parsePreferredPositions } from '@apex-team/shared/util/models';
 
 @Component({
   selector: 'app-player-modal',
@@ -45,20 +46,27 @@ export class PlayerModal implements OnInit {
 
   protected form = this.fb.group({
     firstName: ['', [Validators.required]],
-    lastName: ['', [Validators.required]],
+    lastName: [''],
     jerseyNumber: [null as number | null, [Validators.required, Validators.min(0), Validators.max(999)]],
-    preferredPosition: [''],
+    preferredPosition: [[] as string[]],
     parentEmail: ['', [Validators.email]],
     isActive: [true],
   });
+
+  protected get availablePositions(): string[] {
+    const existing = parsePreferredPositions(this.player?.preferredPosition);
+    const seen = new Set<string>(this.positions);
+    const extras = existing.filter((pos) => !seen.has(pos));
+    return [...this.positions, ...extras];
+  }
 
   ngOnInit(): void {
     if (this.player) {
       this.form.patchValue({
         firstName: this.player.firstName,
-        lastName: this.player.lastName,
+        lastName: this.player.lastName ?? '',
         jerseyNumber: this.player.jerseyNumber,
-        preferredPosition: this.player.preferredPosition ?? '',
+        preferredPosition: parsePreferredPositions(this.player.preferredPosition),
         parentEmail: this.player.parentEmail ?? '',
         isActive: this.player.isActive !== false,
       });
@@ -79,12 +87,13 @@ export class PlayerModal implements OnInit {
       return;
     }
     const value = this.form.getRawValue();
+    const formattedPositions = formatPreferredPositions(value.preferredPosition);
     await this.modalCtrl.dismiss(
       {
-        firstName: value.firstName!,
-        lastName: value.lastName!,
+        firstName: value.firstName!.trim(),
+        lastName: value.lastName?.trim() ?? '',
         jerseyNumber: value.jerseyNumber ?? undefined,
-        preferredPosition: value.preferredPosition || undefined,
+        preferredPosition: formattedPositions,
         parentEmail: value.parentEmail || undefined,
         isActive: value.isActive ?? true,
       },

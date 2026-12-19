@@ -53,6 +53,7 @@ import {
   TeamService
 } from '@apex-team/client/data-access/team';
 import { PlayerModal } from '../../player-modal/player-modal';
+import { formatPlayerFullName } from '@apex-team/shared/util/models';
 import { ManageSeasonRosterModal } from './manage-roster-modal/manage-roster-modal';
 import { MergePlayerModal } from '../../merge-player-modal/merge-player-modal';
 
@@ -235,7 +236,7 @@ export class Roster {
 
     const alert = await this.alertCtrl.create({
       header: 'Player Stepping Away?',
-      message: `Remove ${player.firstName} ${player.lastName} from active roster? They will stop appearing on attendance screens and substitute lists, but their past game history and statistics will be preserved.`,
+      message: `Remove ${formatPlayerFullName(player)} from active roster? They will stop appearing on attendance screens and substitute lists, but their past game history and statistics will be preserved.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -264,7 +265,7 @@ export class Roster {
 
     const alert = await this.alertCtrl.create({
       header: 'Reactivate Player?',
-      message: `Add ${player.firstName} ${player.lastName} back to the active roster?`,
+      message: `Add ${formatPlayerFullName(player)} back to the active roster?`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -294,7 +295,7 @@ export class Roster {
 
     const alert = await this.alertCtrl.create({
       header: 'Remove from Season?',
-      message: `Remove ${player.firstName} ${player.lastName} from this season's roster? They will remain in your overall team roster pool.`,
+      message: `Remove ${formatPlayerFullName(player)} from this season's roster? They will remain in your overall team roster pool.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -321,7 +322,7 @@ export class Roster {
 
     const alert = await this.alertCtrl.create({
       header: 'Delete Player Permanently?',
-      message: `This action is permanent and will delete ${player.firstName} ${player.lastName}'s profile and all historical records.`,
+      message: `This action is permanent and will delete ${formatPlayerFullName(player)}'s profile and all historical records.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
