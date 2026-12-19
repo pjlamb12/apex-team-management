@@ -127,6 +127,8 @@ export class SeasonDetail {
     endDate: [new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(), [Validators.required]],
     isActive: [false],
     defaultPracticeLocation: [''],
+    defaultHomeColor: [''],
+    defaultAwayColor: [''],
   });
 
   constructor() {
@@ -151,6 +153,8 @@ export class SeasonDetail {
           endDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
           isActive: false,
           defaultPracticeLocation: '',
+          defaultHomeColor: '',
+          defaultAwayColor: '',
         });
       }
     });
@@ -167,6 +171,8 @@ export class SeasonDetail {
         endDate: season.endDate,
         isActive: season.isActive,
         defaultPracticeLocation: season.defaultPracticeLocation || '',
+        defaultHomeColor: season.defaultHomeColor || '',
+        defaultAwayColor: season.defaultAwayColor || '',
       });
     } catch {
       this.errorMessage.set('Failed to load season. Please try again.');
