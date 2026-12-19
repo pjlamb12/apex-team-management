@@ -37,7 +37,7 @@ import {
   GoalCategory,
   GoalMasteryStage,
   GoalTimeframe,
-  DEFAULT_GOAL_PRESETS,
+  getGoalPresetsForSport,
   GoalPresetDefinition,
 } from '@apex-team/shared/util/models';
 
@@ -71,9 +71,12 @@ export class IdpGoalModalComponent implements OnInit {
   @Input({ required: true }) teamId!: string;
   @Input({ required: true }) playerId!: string;
   @Input() seasonId?: string;
+  @Input() sportName?: string;
   @Input() goal?: PlayerGoal;
 
-  protected readonly presets: GoalPresetDefinition[] = DEFAULT_GOAL_PRESETS;
+  protected get presets(): GoalPresetDefinition[] {
+    return getGoalPresetsForSport(this.sportName);
+  }
 
   protected title = signal<string>('');
   protected category = signal<GoalCategory>('technical');

@@ -47,6 +47,8 @@ export class SeasonModal implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2)]],
     startDate: [''],
     endDate: [''],
+    defaultHomeColor: [''],
+    defaultAwayColor: [''],
     isActive: [true],
   });
 
@@ -56,6 +58,8 @@ export class SeasonModal implements OnInit {
         name: this.season.name,
         startDate: this.season.startDate ?? '',
         endDate: this.season.endDate ?? '',
+        defaultHomeColor: this.season.defaultHomeColor ?? '',
+        defaultAwayColor: this.season.defaultAwayColor ?? '',
         isActive: this.season.isActive,
       });
     }

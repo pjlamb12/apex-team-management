@@ -26,13 +26,27 @@ export class LeaguesService {
   }
 
   async create(seasonId: string, dto: CreateLeagueDto): Promise<LeagueEntity> {
-    const league = this.leagueRepo.create({ ...dto, seasonId });
+    const normalized: Record<string, any> = { ...dto, seasonId };
+    if (dto.startDate !== undefined) {
+      normalized['startDate'] = dto.startDate?.trim() || null;
+    }
+    if (dto.endDate !== undefined) {
+      normalized['endDate'] = dto.endDate?.trim() || null;
+    }
+    const league = this.leagueRepo.create(normalized);
     return this.leagueRepo.save(league);
   }
 
   async update(id: string, dto: UpdateLeagueDto): Promise<LeagueEntity> {
     const league = await this.findOne(id);
-    Object.assign(league, dto);
+    const normalized: Record<string, any> = { ...dto };
+    if (dto.startDate !== undefined) {
+      normalized['startDate'] = dto.startDate?.trim() || null;
+    }
+    if (dto.endDate !== undefined) {
+      normalized['endDate'] = dto.endDate?.trim() || null;
+    }
+    Object.assign(league, normalized);
     return this.leagueRepo.save(league);
   }
 

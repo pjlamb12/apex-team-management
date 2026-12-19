@@ -71,7 +71,12 @@
         <div class="flex items-center gap-2 px-1 pt-1 text-xs text-ap-muted">
           <ion-icon name="information-circle-outline" class="text-sm text-ap-accent shrink-0"></ion-icon>
           <span>
-            Games will automatically inherit default rules from <strong class="text-ap-text font-bold">{{ league.name }}</strong> ({{ league.periodCount }}x{{ league.periodLengthMinutes }}m, {{ league.playersOnField }}v{{ league.playersOnField }}).
+            Games will automatically inherit default rules from <strong class="text-ap-text font-bold">{{ league.name }}</strong>
+            @if (league.periodLengthMinutes) {
+              ({{ league.periodCount }}x{{ league.periodLengthMinutes }}m, {{ league.playersOnField }}v{{ league.playersOnField }}).
+            } @else {
+              (Best of {{ league.bestOfSets || league.periodCount || 5 }}, Sets to {{ league.setScoreGoal || 25 }}).
+            }
           </span>
         </div>
       }

@@ -846,12 +846,13 @@ export class LineupEditor implements OnInit, OnDestroy {
         }
       } else {
         // Selected player is ON THE BENCH: adding to targetSlotIndex
+        const surface = (this.sportName() === 'Volleyball' || this.sportName() === 'Basketball') ? 'court' : 'field';
         const targetSlot = next.find((s) => s.slotIndex === targetSlotIndex);
         if (targetSlot) {
           if (!targetSlot.playerId && targetSlotIndex !== 99) {
             const currentStartersCount = next.filter((s) => s.slotIndex !== 99 && !!s.playerId).length;
             if (currentStartersCount >= fieldCount) {
-              this.toastMessage.set(`All ${fieldCount} spots on the field are filled.`);
+              this.toastMessage.set(`All ${fieldCount} spots on the ${surface} are filled.`);
               return prev;
             }
           }
@@ -861,7 +862,7 @@ export class LineupEditor implements OnInit, OnDestroy {
           if (targetSlotIndex !== 99) {
             const currentStartersCount = next.filter((s) => s.slotIndex !== 99 && !!s.playerId).length;
             if (currentStartersCount >= fieldCount) {
-              this.toastMessage.set(`All ${fieldCount} spots on the field are filled.`);
+              this.toastMessage.set(`All ${fieldCount} spots on the ${surface} are filled.`);
               return prev;
             }
           }
@@ -872,7 +873,7 @@ export class LineupEditor implements OnInit, OnDestroy {
             emptySlot.positionName = newPositionName;
             emptySlot.playerId = playerId;
           } else {
-            this.toastMessage.set(`All ${fieldCount} spots on the field are filled.`);
+            this.toastMessage.set(`All ${fieldCount} spots on the ${surface} are filled.`);
           }
         }
       }
@@ -989,7 +990,8 @@ export class LineupEditor implements OnInit, OnDestroy {
 
     const startingStarters = this.slots().filter((s) => s.slotIndex !== 99 && !!s.playerId);
     if (startingStarters.length > fieldCount) {
-      this.errorMessage.set(`Cannot have more than ${fieldCount} starting players on the field.`);
+      const surface = (sportName === 'Volleyball' || sportName === 'Basketball') ? 'court' : 'field';
+      this.errorMessage.set(`Cannot have more than ${fieldCount} starting players on the ${surface}.`);
       return;
     }
 

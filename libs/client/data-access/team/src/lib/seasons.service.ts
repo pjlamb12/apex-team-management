@@ -16,6 +16,7 @@ export class SeasonsService {
 
   public readonly selectedSeasonId = signal<string | null>(null);
   public readonly seasons = signal<Season[]>([]);
+  public readonly seasonsVersion = signal(0);
 
   private get apiUrl(): string {
     return (this.config.getConfigObjectKey('apiBaseUrl') as string) || 'http://localhost:3000/api';
@@ -101,7 +102,18 @@ export class SeasonsService {
       .pipe(
         tap((created) => {
           if (created) {
-            this.offlineStorage.save(this.offlineStorage.STORES.SEASONS, { ...created, teamId });
+            const seasonWithTeam = { ...created, teamId: created.teamId || teamId };
+            this.offlineStorage.save(this.offlineStorage.STORES.SEASONS, seasonWithTeam);
+            this.seasons.update((list) => {
+              const updatedList = seasonWithTeam.isActive
+                ? list.map((s) => ({ ...s, isActive: false }))
+                : list;
+              return [seasonWithTeam, ...updatedList.filter((s) => s.id !== seasonWithTeam.id)];
+            });
+            if (seasonWithTeam.isActive || !this.selectedSeasonId()) {
+              this.selectedSeasonId.set(seasonWithTeam.id);
+            }
+            this.seasonsVersion.update((v) => v + 1);
           }
         })
       );
@@ -112,6 +124,16 @@ export class SeasonsService {
       tap((updated) => {
         if (updated) {
           this.offlineStorage.save(this.offlineStorage.STORES.SEASONS, updated);
+          this.seasons.update((list) =>
+            list.map((s) => {
+              if (s.id === updated.id) return { ...s, ...updated };
+              return updated.isActive ? { ...s, isActive: false } : s;
+            })
+          );
+          if (updated.isActive) {
+            this.selectedSeasonId.set(updated.id);
+          }
+          this.seasonsVersion.update((v) => v + 1);
         }
       })
     );
@@ -121,6 +143,13 @@ export class SeasonsService {
     return this.http.delete<void>(`${this.apiUrl}/seasons/${id}`).pipe(
       tap(() => {
         this.offlineStorage.remove(this.offlineStorage.STORES.SEASONS, id);
+        this.seasons.update((list) => list.filter((s) => s.id !== id));
+        if (this.selectedSeasonId() === id) {
+          const remaining = this.seasons();
+          const active = remaining.find((s) => s.isActive);
+          this.selectedSeasonId.set(active?.id ?? remaining[0]?.id ?? null);
+        }
+        this.seasonsVersion.update((v) => v + 1);
       })
     );
   }

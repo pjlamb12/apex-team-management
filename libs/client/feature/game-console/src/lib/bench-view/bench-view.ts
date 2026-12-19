@@ -22,6 +22,7 @@ export class BenchViewComponent {
   stagedInIds = input<Set<string>>(new Set());
   selectedPlayerId = input<string | null>(null);
   selectedActivePlayer = input<Player | null>(null);
+  sportName = input<string | null>('Soccer');
   ejectedPlayerIds = input<Set<string>>(new Set());
   liberoDesignation = input<{ liberoId: string; replacedId: string } | null>(null);
   playerSelected = output<{ player: Player; event: Event }>();

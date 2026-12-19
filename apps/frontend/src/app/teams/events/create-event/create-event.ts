@@ -1,4 +1,4 @@
-import { Component, inject, signal, effect, Input } from '@angular/core';
+import { Component, inject, signal, computed, effect, Input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -34,7 +34,7 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
-import { EventsService, LocationEntity, LocationService, LeaguesService, OpponentsService } from '@apex-team/client/data-access/team';
+import { EventsService, LocationEntity, LocationService, LeaguesService, OpponentsService, TeamService } from '@apex-team/client/data-access/team';
 import { LocationModal } from '@apex-team/client/ui/location-modal';
 import { Season, League, OpponentWithStats } from '@apex-team/shared/util/models';
 
@@ -92,6 +92,7 @@ export class CreateEvent {
   private readonly locationService = inject(LocationService);
   private readonly leaguesService = inject(LeaguesService);
   private readonly opponentsService = inject(OpponentsService);
+  private readonly teamService = inject(TeamService);
   private readonly modalCtrl = inject(ModalController);
   protected readonly fb = inject(FormBuilder);
 
@@ -100,6 +101,11 @@ export class CreateEvent {
   protected activeSeason = signal<Season | null>(null);
   protected leagues = signal<League[]>([]);
   protected opponents = signal<OpponentWithStats[]>([]);
+  protected sportName = signal<string>('');
+  protected teamLoaded = signal(false);
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
+  protected isBasketball = computed(() => this.sportName() === 'Basketball');
+  protected isIndoor = computed(() => this.isVolleyball() || this.isBasketball());
   
   protected locations = signal<LocationEntity[]>([]);
 
@@ -125,6 +131,7 @@ export class CreateEvent {
     effect(() => {
       const id = this._teamId();
       if (id) {
+        void this.loadTeam(id);
         void this.loadSeason(id);
         void this.loadLocations(id);
         void this.loadOpponents(id);
@@ -271,23 +278,47 @@ export class CreateEvent {
     }
   }
 
+  private async loadTeam(teamId: string): Promise<void> {
+    try {
+      const team = await this.teamService.getTeam(teamId);
+      const sport = team?.sport?.name || '';
+      this.sportName.set(sport);
+      if (sport === 'Volleyball') {
+        this.form.patchValue({ playersOnField: 6, periodCount: 5 });
+      } else if (sport === 'Basketball') {
+        this.form.patchValue({ playersOnField: 5, periodCount: 4, periodLengthMinutes: 10 });
+      }
+    } catch {
+      // ignore
+    } finally {
+      this.teamLoaded.set(true);
+    }
+  }
+
   private applyLeagueDefaults(isHome: boolean, leagueId: string): void {
     if (!leagueId) return;
     const league = this.leagues().find((l) => l.id === leagueId);
     if (!league) return;
 
+    const isVb = this.isVolleyball();
+    const isBb = this.isBasketball();
     const patches: any = {
-      periodCount: league.periodCount || 2,
-      periodLengthMinutes: league.periodLengthMinutes || 45,
-      playersOnField: league.playersOnField || 11,
+      periodCount: isVb
+        ? (league.bestOfSets || league.periodCount || 5)
+        : (league.periodCount || (isBb ? 4 : 2)),
+      periodLengthMinutes: isVb
+        ? null
+        : (league.periodLengthMinutes || (isBb ? 10 : 45)),
+      playersOnField: isVb ? 6 : (league.playersOnField || (isBb ? 5 : 11)),
     };
 
+    const season = this.activeSeason();
     if (isHome) {
-      patches.uniformColor = league.defaultHomeColor ?? '';
+      patches.uniformColor = league.defaultHomeColor || season?.defaultHomeColor || '';
       patches.locationId = league.homeLocationId ?? '';
       patches.locationName = league.defaultHomeVenue ?? '';
     } else {
-      patches.uniformColor = league.defaultAwayColor ?? '';
+      patches.uniformColor = league.defaultAwayColor || season?.defaultAwayColor || '';
       patches.locationId = '';
       patches.locationName = '';
     }
@@ -340,9 +371,15 @@ export class CreateEvent {
           locationId: locationId || undefined,
           uniformColor: uniformColor || undefined,
           isHomeGame: isHomeGame ?? true,
-          periodCount: periodCount ? Number(periodCount) : undefined,
-          periodLengthMinutes: periodLengthMinutes ? Number(periodLengthMinutes) : undefined,
-          playersOnField: playersOnField ? Number(playersOnField) : undefined,
+          periodCount: this.isVolleyball()
+            ? (this.leagues().find((l) => l.id === leagueId)?.bestOfSets || Number(periodCount) || 5)
+            : (periodCount ? Number(periodCount) : undefined),
+          periodLengthMinutes: this.isVolleyball()
+            ? undefined
+            : (periodLengthMinutes ? Number(periodLengthMinutes) : undefined),
+          playersOnField: this.isVolleyball()
+            ? 6
+            : (playersOnField ? Number(playersOnField) : undefined),
           recurrenceRule,
         })
       );

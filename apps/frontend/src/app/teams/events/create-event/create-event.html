@@ -34,7 +34,7 @@
                 type="text"
                 formControlName="opponent"
                 autocomplete="off"
-                placeholder="e.g. Eagles SC"
+                placeholder="{{ isVolleyball() ? 'e.g. Summit VBC' : isBasketball() ? 'e.g. Thunder Hoops' : 'e.g. Eagles SC' }}"
               />
             </ion-item>
             @if (opponents().length > 0) {
@@ -120,12 +120,12 @@
           <ngx-control-errors-display class="block mt-3">
             <ion-item>
               <ion-input
-                label="Field/Venue Name"
+                [label]="isIndoor() ? 'Court / Gym Name' : 'Field / Venue Name'"
                 labelPlacement="floating"
                 type="text"
                 formControlName="locationName"
                 autocomplete="off"
-                placeholder="e.g. West Field, Pitch 3"
+                [placeholder]="isIndoor() ? 'e.g. Main Gym, Court 2' : 'e.g. West Field, Pitch 3'"
               />
             </ion-item>
           </ngx-control-errors-display>
@@ -151,42 +151,44 @@
             </ion-item>
           </ngx-control-errors-display>
 
-          <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
-            Game Format (from Season Defaults)
-          </div>
+          @if (teamLoaded() && !isVolleyball()) {
+            <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+              Game Format (from Competition Defaults)
+            </div>
 
-          <ngx-control-errors-display>
-            <ion-item>
-              <ion-input
-                label="Number of Periods"
-                labelPlacement="floating"
-                formControlName="periodCount"
-                type="number"
-              ></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  [label]="isBasketball() ? 'Number of Quarters / Periods' : 'Number of Periods'"
+                  labelPlacement="floating"
+                  formControlName="periodCount"
+                  type="number"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
 
-          <ngx-control-errors-display>
-            <ion-item>
-              <ion-input
-                label="Period Length (minutes)"
-                labelPlacement="floating"
-                formControlName="periodLengthMinutes"
-                type="number"
-              ></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Period Length (minutes)"
+                  labelPlacement="floating"
+                  formControlName="periodLengthMinutes"
+                  type="number"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
 
-          <ngx-control-errors-display>
-            <ion-item>
-              <ion-input
-                label="Number of Players on Field"
-                labelPlacement="floating"
-                formControlName="playersOnField"
-                type="number"
-              ></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  [label]="isBasketball() ? 'Number of Players on Court' : 'Number of Players on Field'"
+                  labelPlacement="floating"
+                  formControlName="playersOnField"
+                  type="number"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+          }
 
           @if (errorMessage()) {
             <ion-text color="danger">

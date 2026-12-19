@@ -26,6 +26,12 @@ export class LeagueEntity {
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
+  @Column({ name: 'start_date', type: 'date', nullable: true })
+  startDate: string | null;
+
+  @Column({ name: 'end_date', type: 'date', nullable: true })
+  endDate: string | null;
+
   @Column({ name: 'players_on_field', nullable: true, type: 'integer' })
   playersOnField: number | null;
 

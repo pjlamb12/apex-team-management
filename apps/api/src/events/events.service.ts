@@ -189,7 +189,9 @@ export class EventsService {
       const defaultPlayersOnField = league?.playersOnField ?? (targetSeason as any).playersOnField ?? null;
       const isHome = item.isHomeGame ?? true;
       const defaultLocation = isHome ? (league?.defaultHomeVenue ?? null) : null;
-      const defaultUniformColor = isHome ? (league?.defaultHomeColor ?? null) : (league?.defaultAwayColor ?? null);
+      const defaultUniformColor = isHome
+        ? (league?.defaultHomeColor || targetSeason.defaultHomeColor || null)
+        : (league?.defaultAwayColor || targetSeason.defaultAwayColor || null);
 
       const event = this.eventRepo.create({
         ...item,

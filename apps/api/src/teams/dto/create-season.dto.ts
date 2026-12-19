@@ -23,4 +23,12 @@ export class CreateSeasonDto {
   @IsString()
   @IsOptional()
   defaultPracticeLocation?: string;
+
+  @IsString()
+  @IsOptional()
+  defaultHomeColor?: string | null;
+
+  @IsString()
+  @IsOptional()
+  defaultAwayColor?: string | null;
 }

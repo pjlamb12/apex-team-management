@@ -88,11 +88,38 @@
                     label="Default Practice Location"
                     labelPlacement="floating"
                     formControlName="defaultPracticeLocation"
-                    placeholder="e.g. Riverside Park Field 3"
+                    placeholder="e.g. Main Gym or Riverside Park Field 3"
                     type="text"
                   ></ion-input>
                 </ion-item>
               </ngx-control-errors-display>
+
+              <ngx-control-errors-display>
+                <ion-item>
+                  <ion-input
+                    label="Default Home Jersey"
+                    labelPlacement="floating"
+                    formControlName="defaultHomeColor"
+                    placeholder="e.g. Blue"
+                    type="text"
+                  ></ion-input>
+                </ion-item>
+              </ngx-control-errors-display>
+
+              <ngx-control-errors-display>
+                <ion-item>
+                  <ion-input
+                    label="Default Away Jersey"
+                    labelPlacement="floating"
+                    formControlName="defaultAwayColor"
+                    placeholder="e.g. White"
+                    type="text"
+                  ></ion-input>
+                </ion-item>
+              </ngx-control-errors-display>
+              <div class="px-4 py-1 text-xs text-ap-muted italic">
+                Applies as the default jersey color for all leagues, sessions, and tournaments in this season unless overridden.
+              </div>
  
               <ion-item>
                 <ion-label>Active Season</ion-label>

@@ -39,18 +39,36 @@
         </ion-item>
 
         <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+          Dates (Optional)
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <ion-item class="rounded-xl border border-ap-border" lines="none">
+            <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Start Date</ion-label>
+            <ion-input type="date" formControlName="startDate"></ion-input>
+          </ion-item>
+
+          <ion-item class="rounded-xl border border-ap-border" lines="none">
+            <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">End Date</ion-label>
+            <ion-input type="date" formControlName="endDate"></ion-input>
+          </ion-item>
+        </div>
+
+        <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
           Default Venue & Locations
         </div>
 
         <ion-item class="rounded-xl border border-ap-border" lines="none">
           <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Default Home Venue</ion-label>
-          <ion-input formControlName="defaultHomeVenue" placeholder="e.g. Apex Stadium"></ion-input>
+          <ion-input formControlName="defaultHomeVenue" [placeholder]="isIndoor() ? 'e.g. Main Gym, Court 2' : 'e.g. Apex Stadium'"></ion-input>
         </ion-item>
 
         <div>
           <ngx-control-errors-display>
             <ion-item class="rounded-xl border border-ap-border" lines="none">
-              <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Home Field (for Weather)</ion-label>
+              <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">
+                {{ isIndoor() ? 'Home Gym / Venue' : 'Home Field (for Weather)' }}
+              </ion-label>
               <ion-select formControlName="homeLocationId" interface="action-sheet" placeholder="Select Location">
                 <ion-select-option value="">Select a location...</ion-select-option>
                 @for (loc of locations(); track loc.id) {
@@ -66,9 +84,11 @@
             <ion-icon name="add-outline" slot="start"></ion-icon>
             Add New Location
           </ion-button>
-          <p class="text-[10px] text-ap-muted mt-2 italic px-1">
-            Weather forecasts for game events are based on the coordinates of this selected home field.
-          </p>
+          @if (!isIndoor()) {
+            <p class="text-[10px] text-ap-muted mt-2 italic px-1">
+              Weather forecasts for game events are based on the coordinates of this selected home field.
+            </p>
+          }
         </div>
 
         <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
@@ -77,46 +97,64 @@
 
         <ion-item class="rounded-xl border border-ap-border" lines="none">
           <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Home Jersey</ion-label>
-          <ion-input formControlName="defaultHomeColor" placeholder="e.g. Blue"></ion-input>
+          <ion-input
+            formControlName="defaultHomeColor"
+            [placeholder]="season?.defaultHomeColor ? 'Inherit: ' + season?.defaultHomeColor : 'e.g. Blue'"
+          ></ion-input>
         </ion-item>
 
         <ion-item class="rounded-xl border border-ap-border" lines="none">
           <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Away Jersey</ion-label>
-          <ion-input formControlName="defaultAwayColor" placeholder="e.g. White"></ion-input>
+          <ion-input
+            formControlName="defaultAwayColor"
+            [placeholder]="season?.defaultAwayColor ? 'Inherit: ' + season?.defaultAwayColor : 'e.g. White'"
+          ></ion-input>
         </ion-item>
 
-        <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
-          Default Game Format
-        </div>
+        @if (season?.defaultHomeColor || season?.defaultAwayColor) {
+          <p class="text-[10px] text-ap-muted italic px-2 -mt-2">
+            Leave blank to inherit this season's default jersey colors.
+          </p>
+        }
 
-        <div>
-          <ngx-control-errors-display>
-            <ion-item class="rounded-xl border border-ap-border" lines="none">
-              <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Number of Periods</ion-label>
-              <ion-input formControlName="periodCount" type="number"></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
-        </div>
+        @if (teamLoaded() && !isVolleyball()) {
+          <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+            Default Game Format
+          </div>
 
-        <div>
-          <ngx-control-errors-display>
-            <ion-item class="rounded-xl border border-ap-border" lines="none">
-              <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Period Length (minutes)</ion-label>
-              <ion-input formControlName="periodLengthMinutes" type="number"></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
-        </div>
+          <div>
+            <ngx-control-errors-display>
+              <ion-item class="rounded-xl border border-ap-border" lines="none">
+                <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">
+                  {{ isBasketball() ? 'Number of Quarters / Periods' : 'Number of Periods' }}
+                </ion-label>
+                <ion-input formControlName="periodCount" type="number"></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+          </div>
 
-        <div>
-          <ngx-control-errors-display>
-            <ion-item class="rounded-xl border border-ap-border" lines="none">
-              <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Number of Players on Field</ion-label>
-              <ion-input formControlName="playersOnField" type="number"></ion-input>
-            </ion-item>
-          </ngx-control-errors-display>
-        </div>
- 
-        @if (team()?.sport?.name === 'Volleyball') {
+          <div>
+            <ngx-control-errors-display>
+              <ion-item class="rounded-xl border border-ap-border" lines="none">
+                <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">Period Length (minutes)</ion-label>
+                <ion-input formControlName="periodLengthMinutes" type="number"></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+          </div>
+
+          <div>
+            <ngx-control-errors-display>
+              <ion-item class="rounded-xl border border-ap-border" lines="none">
+                <ion-label position="stacked" class="text-ap-muted uppercase text-[10px] font-bold tracking-widest">
+                  {{ isBasketball() ? 'Number of Players on Court' : 'Number of Players on Field' }}
+                </ion-label>
+                <ion-input formControlName="playersOnField" type="number"></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+          </div>
+        }
+
+        @if (isVolleyball()) {
           <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
             Score Winning Rules
           </div>

@@ -175,3 +175,104 @@ export const DEFAULT_GOAL_PRESETS: GoalPresetDefinition[] = [
     suggestedFocus: 'Box dominance & Quick counter-attack release',
   },
 ];
+
+export const VOLLEYBALL_GOAL_PRESETS: GoalPresetDefinition[] = [
+  {
+    title: 'Serve Receive Platform Consistency',
+    category: 'technical',
+    description: 'Establish an early, angled platform and pass float/topspin serves cleanly to target zone (2.3+ pass avg).',
+    defaultTimeframe: 'mid_season',
+    suggestedFocus: 'Early footwork, quiet platform, & target control',
+  },
+  {
+    title: 'Approach Timing & High Contact Point',
+    category: 'technical',
+    description: 'Wait for setter release, execute an explosive 3-step approach, and contact the ball at peak reach.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Explosive approach, arm swing mechanics, & shot range',
+  },
+  {
+    title: 'Aggressive Tough Serving & Low Errors',
+    category: 'technical',
+    description: 'Hit designated seam zones consistently with a repeatable toss while keeping service errors under 10%.',
+    defaultTimeframe: 'mid_season',
+    suggestedFocus: 'Consistent toss, flat float contact, & zone accuracy',
+  },
+  {
+    title: 'Block Closing & Net Penetration',
+    category: 'tactical',
+    description: 'Read setter cues early, close seams with pin/middle blockers, and press hands over the net without netting.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Eye sequencing, lateral footwork, & hand seal',
+  },
+  {
+    title: 'Back-Row Defensive Readiness & Pursuit',
+    category: 'physical',
+    description: 'Hold balanced base position at contact, read hitter shoulder angle, and pursue every tip or deflection.',
+    defaultTimeframe: 'mid_season',
+    suggestedFocus: 'Defensive stance, anticipation, & relentless pursuit',
+  },
+  {
+    title: 'Court Communication & Next-Ball Mentality',
+    category: 'mental',
+    description: 'Call seams loudly ("Mine!", "Free!", "Short!"), celebrate teammates, and immediately reset after errors.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Vocal leadership, court awareness, & composure',
+  },
+];
+
+export const BASKETBALL_GOAL_PRESETS: GoalPresetDefinition[] = [
+  {
+    title: 'Free Throw Routine & Consistency',
+    category: 'technical',
+    description: 'Use the same pre-shot routine every trip to the line with balanced base and high follow-through.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Shooting mechanics, focus, & pressure composure',
+  },
+  {
+    title: 'Weak-Hand Ball Handling Under Pressure',
+    category: 'technical',
+    description: 'Keep head up and comfortably attack, protect, and finish with the off-hand against ball pressure.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Off-hand confidence, low dribble, & court vision',
+  },
+  {
+    title: 'Help-Side Defensive Positioning & Closeouts',
+    category: 'tactical',
+    description: 'See ball and man in help position, rotate early on drives, and close out under control with high hands.',
+    defaultTimeframe: 'mid_season',
+    suggestedFocus: 'Help rotation, stance discipline, & closeout balance',
+  },
+  {
+    title: 'Box-Out Discipline & Rebounding',
+    category: 'physical',
+    description: 'Find a body on every shot release, make contact before pursuing the ball, and secure rebounds with two hands.',
+    defaultTimeframe: 'mid_season',
+    suggestedFocus: 'Contact first, effort, & defensive glass control',
+  },
+  {
+    title: 'Decision Making & Low Turnovers',
+    category: 'tactical',
+    description: 'Jump-stop in the paint, read weak-side kickouts, and value every possession under press pressure.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Spacing awareness, poise, & passing accuracy',
+  },
+  {
+    title: 'Vocal Defensive Leadership & Communication',
+    category: 'mental',
+    description: 'Call screens ("Left!", "Switch!", "Help!"), encourage teammates, and maintain energy through runs.',
+    defaultTimeframe: 'full_season',
+    suggestedFocus: 'Floor communication, toughness, & team leadership',
+  },
+];
+
+export function getGoalPresetsForSport(sportName?: string | null): GoalPresetDefinition[] {
+  const normalized = (sportName || '').trim().toLowerCase();
+  if (normalized === 'volleyball') {
+    return VOLLEYBALL_GOAL_PRESETS;
+  }
+  if (normalized === 'basketball') {
+    return BASKETBALL_GOAL_PRESETS;
+  }
+  return DEFAULT_GOAL_PRESETS;
+}
