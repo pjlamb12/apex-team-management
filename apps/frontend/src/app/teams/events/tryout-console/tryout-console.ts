@@ -880,13 +880,13 @@ export class TryoutConsole implements OnInit, OnDestroy, AfterViewInit {
           for (const player of players) {
             let candidate = allCandidates.find(c => 
               (c.parentEmail && player.parentEmail && c.parentEmail === player.parentEmail) ||
-              (c.firstName.toLowerCase() === player.firstName.toLowerCase() && c.lastName.toLowerCase() === player.lastName.toLowerCase())
+              (c.firstName.toLowerCase() === player.firstName.toLowerCase() && (c.lastName || '').toLowerCase() === (player.lastName || '').toLowerCase())
             );
             
             if (!candidate) {
                candidate = await firstValueFrom(this.candidatesService.addCandidate(this.teamId, {
                  firstName: player.firstName,
-                 lastName: player.lastName,
+                 lastName: player.lastName || '',
                  parentEmail: player.parentEmail || '',
                  preferredPosition: player.preferredPosition || '',
                  tryoutJerseyNumber: player.jerseyNumber || 0,

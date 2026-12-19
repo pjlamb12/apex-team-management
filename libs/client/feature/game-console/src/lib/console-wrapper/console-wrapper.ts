@@ -65,7 +65,7 @@ import { SubQueueComponent } from '../sub-queue/sub-queue';
 import { EventSyncService } from '../event-sync.service';
 import { ShootoutScorecardComponent } from '../shootout-scorecard/shootout-scorecard';
 import { SocketService } from '@apex-team/client/data-access/socket';
-import { Player, getPositionFromSlot } from '@apex-team/shared/util/models';
+import { Player, getPositionFromSlot, formatPlayerFullName } from '@apex-team/shared/util/models';
 import { ThemeToggle } from '@apex-team/client/ui/theme-toggle';
 
 @Component({
@@ -1481,7 +1481,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       subHeader: 'Select a bench player for open spot',
       inputs: benchPlayers.map((p) => ({
         type: 'radio',
-        label: `#${p.jerseyNumber ?? ''} ${p.firstName} ${p.lastName} (${p.preferredPosition || 'Player'})`,
+        label: `#${p.jerseyNumber ?? ''} ${formatPlayerFullName(p)} (${p.preferredPosition || 'Player'})`,
         value: p.id,
       })),
       buttons: [
@@ -1576,8 +1576,12 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
 
   protected getPlayerShortName(player?: Player | null): string {
     if (!player) return '';
-    const firstInitial = player.firstName ? `${player.firstName.charAt(0)}.` : '';
-    return `${player.jerseyNumber !== null && player.jerseyNumber !== undefined ? '#' + player.jerseyNumber + ' ' : ''}${player.lastName}, ${firstInitial}`;
+    const jersey = player.jerseyNumber !== null && player.jerseyNumber !== undefined ? `#${player.jerseyNumber} ` : '';
+    if (player.lastName) {
+      const firstInitial = player.firstName ? `, ${player.firstName.charAt(0)}.` : '';
+      return `${jersey}${player.lastName}${firstInitial}`;
+    }
+    return `${jersey}${player.firstName}`;
   }
 
   protected getPassAverage(passCount = 0, passScoreSum = 0): string {
@@ -1623,7 +1627,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
           inputs: [
             ...selectableGuests.map((g, index) => ({
               type: 'radio' as const,
-              label: `${g.firstName} ${g.lastName} (#${g.jerseyNumber ?? '?'})`,
+              label: `${formatPlayerFullName(g)} (#${g.jerseyNumber ?? '?'})`,
               value: g.id,
               checked: index === 0,
             })),
@@ -1679,7 +1683,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       header: 'Create New Guest Player',
       inputs: [
         { name: 'firstName', type: 'text', placeholder: 'First Name' },
-        { name: 'lastName', type: 'text', placeholder: 'Last Name' },
+        { name: 'lastName', type: 'text', placeholder: 'Last Name (optional)' },
         { name: 'jerseyNumber', type: 'number', placeholder: 'Jersey Number' }
       ],
       buttons: [
@@ -1687,10 +1691,10 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
         {
           text: 'Add',
           handler: (data) => {
-            if (!data.firstName || !data.lastName || !data.jerseyNumber) {
+            if (!data.firstName?.trim() || !data.jerseyNumber) {
               return false;
             }
-            void this.addGuestPlayer(data.firstName, data.lastName, +data.jerseyNumber, currentLineup);
+            void this.addGuestPlayer(data.firstName.trim(), (data.lastName || '').trim(), +data.jerseyNumber, currentLineup);
             return true;
           }
         }
@@ -1757,7 +1761,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
 
     const alert = await this.alertCtrl.create({
       header: 'Remove Guest Player',
-      message: `Remove guest player ${player.firstName} ${player.lastName} (#${player.jerseyNumber ?? '?'}) completely from this game?`,
+      message: `Remove guest player ${formatPlayerFullName(player)} (#${player.jerseyNumber ?? '?'}) completely from this game?`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {

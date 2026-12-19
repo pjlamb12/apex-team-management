@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonList, IonItem, IonLabel, IonIcon, IonListHeader, IonButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { footballOutline, starOutline, cardOutline, shieldOutline, shieldHalfOutline, flashOutline, arrowDownCircleOutline } from 'ionicons/icons';
-import { Player } from '@apex-team/shared/util/models';
+import { Player, hasPreferredPosition } from '@apex-team/shared/util/models';
 
 @Component({
   selector: 'app-player-action-menu',
@@ -31,7 +31,7 @@ export class PlayerActionMenuComponent {
 
   isGoalkeeper = computed(() => {
     const p = this.player() as any;
-    return p.preferredPosition === 'Goalkeeper' || p.slotIndex === 0;
+    return hasPreferredPosition(p.preferredPosition, 'Goalkeeper') || p.slotIndex === 0;
   });
 
   constructor() {

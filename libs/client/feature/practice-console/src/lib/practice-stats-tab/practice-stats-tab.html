@@ -10,7 +10,7 @@
           size="small"
           class="font-semibold m-0 text-xs w-full"
           (click)="selectPlayer(player.id)">
-          {{ player.jerseyNumber ? '#' + player.jerseyNumber : '' }} {{ player.lastName }}
+          {{ player.jerseyNumber ? '#' + player.jerseyNumber : '' }} {{ player.lastName || player.firstName }}
         </ion-button>
       }
       @if (players().length === 0) {

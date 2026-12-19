@@ -7,7 +7,7 @@ import { OfflineStorageService, NetworkStatusService } from '@apex-team/client/d
 export interface PlayerEntity {
   id: string;
   firstName: string;
-  lastName: string;
+  lastName?: string;
   jerseyNumber?: number;
   preferredPosition?: string;
   parentEmail?: string;
@@ -19,8 +19,9 @@ export interface PlayerEntity {
 
 export interface CreatePlayerDto {
   firstName: string;
-  lastName: string;
+  lastName?: string;
   jerseyNumber?: number;
+  preferredPosition?: string;
   parentEmail?: string;
   seasonId?: string;
   isGuest?: boolean;

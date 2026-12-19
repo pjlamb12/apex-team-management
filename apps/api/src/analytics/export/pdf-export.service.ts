@@ -127,7 +127,11 @@ export class PdfExportService {
     });
 
     // Sort by name
-    reportData.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+    reportData.sort(
+      (a, b) =>
+        (a.lastName || '').localeCompare(b.lastName || '') ||
+        (a.firstName || '').localeCompare(b.firstName || '')
+    );
 
     const scopeParts: string[] = [];
     if (season) scopeParts.push(`Season: ${season.name}`);

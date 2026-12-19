@@ -36,7 +36,7 @@
             <span class="text-red-400 text-[10px] font-black uppercase mb-1">Out</span>
             <div class="flex items-center space-x-2">
               <span class="text-ap-text font-bold text-lg">#{{ sub.outPlayer?.jerseyNumber }}</span>
-              <span class="text-ap-muted text-xs truncate max-w-[70px]">{{ sub.outPlayer?.lastName }}</span>
+              <span class="text-ap-muted text-xs truncate max-w-[70px]">{{ sub.outPlayer?.lastName || sub.outPlayer?.firstName }}</span>
             </div>
           </div>
           
@@ -50,7 +50,7 @@
             <span class="text-green-400 text-[10px] font-black uppercase mb-1">In</span>
             <div class="flex items-center space-x-2">
               <span class="text-ap-text font-bold text-lg">#{{ sub.inPlayer?.jerseyNumber }}</span>
-              <span class="text-ap-muted text-xs truncate max-w-[70px]">{{ sub.inPlayer?.lastName }}</span>
+              <span class="text-ap-muted text-xs truncate max-w-[70px]">{{ sub.inPlayer?.lastName || sub.inPlayer?.firstName }}</span>
             </div>
           </div>
 

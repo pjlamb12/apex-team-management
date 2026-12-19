@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SocketService } from '@apex-team/client/data-access/socket';
+import { formatPlayerFullName } from '@apex-team/shared/util/models';
 import {
   IonContent,
   IonHeader,
@@ -1066,7 +1067,7 @@ export class LineupEditor implements OnInit, OnDestroy {
         inputs: [
           ...selectableGuests.map((g, index) => ({
             type: 'radio' as const,
-            label: `${g.firstName} ${g.lastName} (#${g.jerseyNumber ?? '?'})`,
+            label: `${formatPlayerFullName(g)} (#${g.jerseyNumber ?? '?'})`,
             value: g.id,
             checked: index === 0,
           })),
@@ -1117,7 +1118,7 @@ export class LineupEditor implements OnInit, OnDestroy {
   protected async removeGuestPlayerFromLineup(player: PlayerEntity): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Remove Guest Player',
-      message: `Remove guest player ${player.firstName} ${player.lastName} (#${player.jerseyNumber ?? '?'}) completely from this game?`,
+      message: `Remove guest player ${formatPlayerFullName(player)} (#${player.jerseyNumber ?? '?'}) completely from this game?`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -1148,7 +1149,7 @@ export class LineupEditor implements OnInit, OnDestroy {
       header: 'Create New Guest Player',
       inputs: [
         { name: 'firstName', type: 'text', placeholder: 'First Name' },
-        { name: 'lastName', type: 'text', placeholder: 'Last Name' },
+        { name: 'lastName', type: 'text', placeholder: 'Last Name (optional)' },
         { name: 'jerseyNumber', type: 'number', placeholder: 'Jersey Number' }
       ],
       buttons: [
@@ -1156,10 +1157,10 @@ export class LineupEditor implements OnInit, OnDestroy {
         {
           text: 'Add',
           handler: (data) => {
-            if (!data.firstName || !data.lastName || !data.jerseyNumber) {
+            if (!data.firstName?.trim() || !data.jerseyNumber) {
               return false;
             }
-            void this.performAddGuestPlayer(data.firstName, data.lastName, +data.jerseyNumber);
+            void this.performAddGuestPlayer(data.firstName.trim(), (data.lastName || '').trim(), +data.jerseyNumber);
             return true;
           }
         }

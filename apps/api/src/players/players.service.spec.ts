@@ -142,6 +142,44 @@ describe('PlayersService', () => {
       );
     });
 
+    it('should default lastName to empty string when omitted on create', async () => {
+      await service.create('t1', {
+        firstName: 'Alex',
+        jerseyNumber: 13,
+        preferredPosition: 'Midfielder, Forward',
+      });
+      expect(playerRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          firstName: 'Alex',
+          lastName: '',
+          jerseyNumber: 13,
+          preferredPosition: 'Midfielder, Forward',
+          isActive: true,
+          teamId: 't1',
+        })
+      );
+    });
+
+    it('should allow clearing lastName and preferredPosition on update', async () => {
+      const existing = {
+        id: 'p1',
+        teamId: 't1',
+        firstName: 'Alex',
+        lastName: 'Morgan',
+        preferredPosition: 'Forward',
+        isActive: true,
+      };
+      vi.spyOn(playerRepo, 'findOne').mockResolvedValue(existing as any);
+      await service.update('t1', 'p1', { lastName: '', preferredPosition: '' });
+      expect(playerRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'p1',
+          lastName: '',
+          preferredPosition: null,
+        })
+      );
+    });
+
     it('should allow updating isActive to false (deactivate)', async () => {
       const existing = { id: 'p1', teamId: 't1', firstName: 'Alex', lastName: 'Morgan', isActive: true };
       vi.spyOn(playerRepo, 'findOne').mockResolvedValue(existing as any);

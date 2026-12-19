@@ -28,7 +28,7 @@ import {
   peopleOutline,
 } from 'ionicons/icons';
 import { SeasonsService, LeaguesService, PlayersService, SeasonChecklistService } from '@apex-team/client/data-access/team';
-import { Season, League, SeasonChecklistItem, SeasonChecklistValue } from '@apex-team/shared/util/models';
+import { Season, League, SeasonChecklistItem, SeasonChecklistValue, formatPlayerFullName } from '@apex-team/shared/util/models';
 import { LeagueModal } from '../../events/schedule/league-modal/league-modal';
 import { MergePlayerModal } from '../../merge-player-modal/merge-player-modal';
 
@@ -353,7 +353,7 @@ export class SeasonsList {
       ]);
 
       const guestListMsg = leagueGuests.length > 0
-        ? 'Current guest players in this competition:\n' + leagueGuests.map(g => `#${g.jerseyNumber ?? '?'} ${g.firstName} ${g.lastName}`).join('\n')
+        ? 'Current guest players in this competition:\n' + leagueGuests.map(g => `#${g.jerseyNumber ?? '?'} ${formatPlayerFullName(g)}`).join('\n')
         : 'No guest players assigned to this competition yet.';
 
       const buttons: any[] = [
@@ -372,10 +372,10 @@ export class SeasonsList {
       buttons.push({
         text: 'Add Guest',
         handler: (data: any) => {
-          if (!data?.firstName || !data?.lastName || !data?.jerseyNumber) {
+          if (!data?.firstName?.trim() || !data?.jerseyNumber) {
             return false;
           }
-          void this.addGuestPlayerToLeague(tId, league.id, data.firstName, data.lastName, +data.jerseyNumber);
+          void this.addGuestPlayerToLeague(tId, league.id, data.firstName.trim(), (data.lastName || '').trim(), +data.jerseyNumber);
           return true;
         },
       });
@@ -385,7 +385,7 @@ export class SeasonsList {
         message: guestListMsg,
         inputs: [
           { name: 'firstName', type: 'text', placeholder: 'First Name' },
-          { name: 'lastName', type: 'text', placeholder: 'Last Name' },
+          { name: 'lastName', type: 'text', placeholder: 'Last Name (optional)' },
           { name: 'jerseyNumber', type: 'number', placeholder: 'Jersey #' },
         ],
         buttons,

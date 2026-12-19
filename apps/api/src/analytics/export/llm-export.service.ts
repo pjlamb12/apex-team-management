@@ -15,6 +15,7 @@ import { PlayerAwardEntity } from '../../entities/player-award.entity';
 import { PlayingTimeService } from '../playing-time.service';
 import { PerformanceMetricsService, PlayerPerformanceMetrics } from '../performance-metrics.service';
 import { LlmExportOptionsDto, LlmPromptTemplate } from '../dto/llm-export-options.dto';
+import { formatPlayerFullName } from '@apex-team/shared/util/models';
 
 export interface LlmExportResult {
   prompt: string;
@@ -475,7 +476,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const uniqueHonorees = new Set(ctx.awards.map((a) => a.playerId)).size;
       lines.push(`- **Roster Recognition Coverage**: ${uniqueHonorees} of ${ctx.players.length} players recognized`);
       const countsByPlayer = ctx.awards.reduce((map, a) => {
-        const key = a.player ? `${a.player.firstName} ${a.player.lastName}`.trim() : 'Player';
+        const key = a.player ? formatPlayerFullName(a.player) || 'Player' : 'Player';
         map.set(key, (map.get(key) || 0) + 1);
         return map;
       }, new Map<string, number>());
@@ -495,7 +496,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const num = p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber}` : '-';
       const pos = p.preferredPosition || 'Unspecified';
       const status = p.isGuest ? 'Guest (Tournament Only)' : p.isActive === false ? 'Stepped Away' : 'Active';
-      lines.push(`| ${num} | ${p.firstName} ${p.lastName} | ${pos} | ${status} |`);
+      lines.push(`| ${num} | ${formatPlayerFullName(p)} | ${pos} | ${status} |`);
     }
 
     return lines.join('\n');
@@ -578,7 +579,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const gameAwards = ctx.awards.filter((a) => a.eventId === game.id);
       if (gameAwards.length > 0) {
         lines.push(
-          `- **Match Honors Awarded**: ${gameAwards.map((a) => `${a.player ? `${a.player.firstName} ${a.player.lastName}` : 'Player'} — "${a.title}"${a.notes ? ` ("${a.notes}")` : ''}`).join(', ')}`,
+          `- **Match Honors Awarded**: ${gameAwards.map((a) => `${a.player ? formatPlayerFullName(a.player) || 'Player' : 'Player'} — "${a.title}"${a.notes ? ` ("${a.notes}")` : ''}`).join(', ')}`,
         );
       }
 
@@ -592,10 +593,10 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
           const player = ctx.allTeamPlayers.find((p) => p.id === (payload.scorerId || payload.playerId));
           const assistor = payload.assistorId ? ctx.allTeamPlayers.find((p) => p.id === payload.assistorId) : null;
           const playerName = player
-            ? `${player.firstName} ${player.lastName}${player.isGuest ? ' (Guest)' : ''}`
+            ? `${formatPlayerFullName(player)}${player.isGuest ? ' (Guest)' : ''}`
             : 'Player';
           const assistName = assistor
-            ? ` (Assist: ${assistor.firstName} ${assistor.lastName}${assistor.isGuest ? ' - Guest' : ''})`
+            ? ` (Assist: ${formatPlayerFullName(assistor)}${assistor.isGuest ? ' - Guest' : ''})`
             : '';
 
           if (ge.eventType === 'GOAL') {
@@ -696,7 +697,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
         const games = metric?.gamesPlayed || 0;
 
         lines.push(
-          `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${pgPct}% | ${sgPct}% | ${sfPct}% | ${pfPct}% | ${cPct}% | ${pts} | ${reb} | ${ast} | ${stl} | ${blk} | ${games} |`,
+          `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${pgPct}% | ${sgPct}% | ${sfPct}% | ${pfPct}% | ${cPct}% | ${pts} | ${reb} | ${ast} | ${stl} | ${blk} | ${games} |`,
         );
       }
 
@@ -724,7 +725,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const games = metric?.gamesPlayed || 0;
 
       lines.push(
-        `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${gkPct}% | ${defPct}% | ${midPct}% | ${fwdPct}% | ${goals} | ${assists} | ${games} |`,
+        `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${gkPct}% | ${defPct}% | ${midPct}% | ${fwdPct}% | ${goals} | ${assists} | ${games} |`,
       );
     }
 
@@ -833,7 +834,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const pct = totalEvents > 0 ? Math.round((totalAtt / totalEvents) * 100) : 100;
 
       lines.push(
-        `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalEvents} | ${pracAtt}/${ctx.practices.length} | ${gameAtt}/${ctx.games.length} | ${pct}% |`,
+        `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalEvents} | ${pracAtt}/${ctx.practices.length} | ${gameAtt}/${ctx.games.length} | ${pct}% |`,
       );
     }
 
@@ -867,7 +868,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
           .map(([pos, sec]) => `${pos}: ${Math.round((sec as number) / 60)}m`)
           .join(', ') || 'No positional time logged';
 
-      lines.push(`### Player Dossier: ${p.firstName} ${p.lastName} (#${p.jerseyNumber || 'N/A'}${p.isGuest ? ' - Guest Player' : ''})`);
+      lines.push(`### Player Dossier: ${formatPlayerFullName(p)} (#${p.jerseyNumber || 'N/A'}${p.isGuest ? ' - Guest Player' : ''})`);
       lines.push(`- **Preferred Position**: ${p.preferredPosition || 'Flexible / Unspecified'}`);
       lines.push(`- **Total Minutes Played**: ${totalMin} min across ${metric?.gamesPlayed || 0} games`);
       lines.push(`- **Positions Played**: ${posBreakdown}`);

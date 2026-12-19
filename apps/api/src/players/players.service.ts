@@ -14,6 +14,7 @@ import { EventEntity } from '../entities/event.entity';
 import { SeasonEntity } from '../entities/season.entity';
 import { CreatePlayerDto } from './dto/create-player.dto';
 import { UpdatePlayerDto } from './dto/update-player.dto';
+import { formatPreferredPositions, parsePreferredPositions } from '@apex-team/shared/util/models';
 
 @Injectable()
 export class PlayersService {
@@ -61,12 +62,13 @@ export class PlayersService {
   async create(teamId: string, data: CreatePlayerDto & { seasonId?: string; leagueId?: string }): Promise<PlayerEntity> {
     const isGuest = data.leagueId ? true : (data.isGuest ?? false);
     const isActive = data.isActive ?? true;
+    const normalizedPosition = formatPreferredPositions(parsePreferredPositions(data.preferredPosition));
     const player = this.playerRepo.create({ 
       firstName: data.firstName,
-      lastName: data.lastName,
+      lastName: data.lastName?.trim() ?? '',
       jerseyNumber: data.jerseyNumber,
       parentEmail: data.parentEmail,
-      preferredPosition: data.preferredPosition,
+      preferredPosition: normalizedPosition || undefined,
       isGuest,
       isActive,
       leagueId: data.leagueId ?? null,
@@ -96,7 +98,15 @@ export class PlayersService {
   async update(teamId: string, playerId: string, data: UpdatePlayerDto): Promise<PlayerEntity> {
     const player = await this.playerRepo.findOne({ where: { id: playerId, teamId } });
     if (!player) throw new NotFoundException(`Player ${playerId} not found`);
-    Object.assign(player, data);
+    const normalizedData: Record<string, any> = { ...data };
+    if (data.lastName !== undefined) {
+      normalizedData['lastName'] = data.lastName.trim();
+    }
+    if (data.preferredPosition !== undefined) {
+      const formatted = formatPreferredPositions(parsePreferredPositions(data.preferredPosition));
+      normalizedData['preferredPosition'] = formatted || null;
+    }
+    Object.assign(player, normalizedData);
     return this.playerRepo.save(player);
   }
 
@@ -168,7 +178,10 @@ export class PlayersService {
     }
 
     return Array.from(guestMap.values()).sort(
-      (a, b) => (a.jerseyNumber ?? Infinity) - (b.jerseyNumber ?? Infinity) || a.lastName.localeCompare(b.lastName)
+      (a, b) =>
+        (a.jerseyNumber ?? Infinity) - (b.jerseyNumber ?? Infinity) ||
+        (a.lastName || '').localeCompare(b.lastName || '') ||
+        (a.firstName || '').localeCompare(b.firstName || '')
     );
   }
 
@@ -225,7 +238,10 @@ export class PlayersService {
     }
 
     return Array.from(guestMap.values()).sort(
-      (a, b) => (a.jerseyNumber ?? Infinity) - (b.jerseyNumber ?? Infinity) || a.lastName.localeCompare(b.lastName)
+      (a, b) =>
+        (a.jerseyNumber ?? Infinity) - (b.jerseyNumber ?? Infinity) ||
+        (a.lastName || '').localeCompare(b.lastName || '') ||
+        (a.firstName || '').localeCompare(b.firstName || '')
     );
   }
 
@@ -348,11 +364,20 @@ export class PlayersService {
       }
 
       // 8. Consolidate profile attributes if target was missing them
+      if (!targetPlayer.lastName && sourcePlayer.lastName) {
+        targetPlayer.lastName = sourcePlayer.lastName;
+      }
       if (!targetPlayer.jerseyNumber && sourcePlayer.jerseyNumber) {
         targetPlayer.jerseyNumber = sourcePlayer.jerseyNumber;
       }
-      if (!targetPlayer.preferredPosition && sourcePlayer.preferredPosition) {
-        targetPlayer.preferredPosition = sourcePlayer.preferredPosition;
+      if (sourcePlayer.preferredPosition) {
+        const mergedPositions = formatPreferredPositions([
+          ...parsePreferredPositions(targetPlayer.preferredPosition),
+          ...parsePreferredPositions(sourcePlayer.preferredPosition),
+        ]);
+        if (mergedPositions) {
+          targetPlayer.preferredPosition = mergedPositions;
+        }
       }
       if (!targetPlayer.parentEmail && sourcePlayer.parentEmail) {
         targetPlayer.parentEmail = sourcePlayer.parentEmail;

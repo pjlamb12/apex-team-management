@@ -10,7 +10,7 @@ export class PlayerEntity {
   @Column({ name: 'first_name' })
   firstName: string;
 
-  @Column({ name: 'last_name' })
+  @Column({ name: 'last_name', nullable: true, default: '' })
   lastName: string;
 
   @Column({ name: 'jersey_number', nullable: true })
