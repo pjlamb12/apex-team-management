@@ -7,7 +7,6 @@ export class UpdatePlayerDto {
   firstName?: string;
 
   @IsString()
-  @IsNotEmpty()
   @IsOptional()
   lastName?: string;
 

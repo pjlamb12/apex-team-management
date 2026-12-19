@@ -30,7 +30,7 @@ export class CsvExportService {
     const data = metrics.map((m) => {
       const playtime = playtimes[m.playerId];
       return {
-        'Player Name': `${m.firstName} ${m.lastName}`,
+        'Player Name': [m.firstName, m.lastName].filter(Boolean).join(' '),
         Goals: m.goals,
         Assists: m.assists,
         'Blocked Shots': m.blockedShots,
@@ -78,7 +78,7 @@ export class CsvExportService {
           allData.push({
             Date: event.scheduledAt ? event.scheduledAt.toISOString().split('T')[0] : 'N/A',
             Opponent: event.opponent || 'N/A',
-            'Player Name': `${m.firstName} ${m.lastName}`,
+            'Player Name': [m.firstName, m.lastName].filter(Boolean).join(' '),
             Goals: m.goals,
             Assists: m.assists,
             'Blocked Shots': m.blockedShots,
