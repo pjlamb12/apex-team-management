@@ -57,6 +57,7 @@ import { CreateTacticPlays1784900000000 } from './1784900000000-CreateTacticPlay
 import { AddOpponentOwnGoalEventDefinition1785000000000 } from './1785000000000-AddOpponentOwnGoalEventDefinition';
 import { SeedBasketballSportAndEventDefinitions1785100000000 } from './1785100000000-SeedBasketballSportAndEventDefinitions';
 import { MakePlayerLastNameOptional1785200000000 } from './1785200000000-MakePlayerLastNameOptional';
+import { AddLeagueDatesAndSeasonJerseyDefaults1785300000000 } from './1785300000000-AddLeagueDatesAndSeasonJerseyDefaults';
 
 export const ALL_MIGRATIONS = [
   InitialSchema1744934400000,
@@ -118,6 +119,7 @@ export const ALL_MIGRATIONS = [
   AddOpponentOwnGoalEventDefinition1785000000000,
   SeedBasketballSportAndEventDefinitions1785100000000,
   MakePlayerLastNameOptional1785200000000,
+  AddLeagueDatesAndSeasonJerseyDefaults1785300000000,
 ];
 
 

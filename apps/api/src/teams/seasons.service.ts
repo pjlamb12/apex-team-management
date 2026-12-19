@@ -91,7 +91,14 @@ export class SeasonsService {
 
   async create(dto: CreateSeasonDto): Promise<SeasonEntity> {
     return this.dataSource.transaction(async (manager) => {
-      const season = manager.create(SeasonEntity, dto);
+      const normalized: Record<string, any> = { ...dto };
+      if (dto.defaultHomeColor !== undefined) {
+        normalized['defaultHomeColor'] = dto.defaultHomeColor?.trim() || null;
+      }
+      if (dto.defaultAwayColor !== undefined) {
+        normalized['defaultAwayColor'] = dto.defaultAwayColor?.trim() || null;
+      }
+      const season = manager.create(SeasonEntity, normalized);
       
       if (dto.isActive) {
         await manager.update(
@@ -142,7 +149,14 @@ export class SeasonsService {
         );
       }
 
-      Object.assign(season, dto);
+      const normalized: Record<string, any> = { ...dto };
+      if (dto.defaultHomeColor !== undefined) {
+        normalized['defaultHomeColor'] = dto.defaultHomeColor?.trim() || null;
+      }
+      if (dto.defaultAwayColor !== undefined) {
+        normalized['defaultAwayColor'] = dto.defaultAwayColor?.trim() || null;
+      }
+      Object.assign(season, normalized);
       return manager.save(season);
     });
   }

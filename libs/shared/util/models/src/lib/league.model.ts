@@ -6,6 +6,8 @@ export interface League {
   name: string;
   type: LeagueType;
   isActive: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
   createdAt: string;
   updatedAt: string;
   playersOnField?: number;
