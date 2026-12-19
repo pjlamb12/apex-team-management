@@ -1,4 +1,4 @@
-import { Component, inject, signal, effect, Input } from '@angular/core';
+import { Component, inject, signal, computed, effect, Input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -31,7 +31,7 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
-import { EventsService, LocationEntity, LocationService } from '@apex-team/client/data-access/team';
+import { EventsService, LocationEntity, LocationService, TeamService } from '@apex-team/client/data-access/team';
 import { LocationModal } from '@apex-team/client/ui/location-modal';
 
 function toLocalISOString(date: Date): string {
@@ -83,11 +83,14 @@ export class CreatePractice {
   private readonly router = inject(Router);
   private readonly eventsService = inject(EventsService);
   private readonly locationService = inject(LocationService);
+  private readonly teamService = inject(TeamService);
   private readonly modalCtrl = inject(ModalController);
   protected readonly fb = inject(FormBuilder);
 
   protected isSaving = signal(false);
   protected errorMessage = signal<string | null>(null);
+  protected sportName = signal<string>('');
+  protected isIndoor = computed(() => this.sportName() === 'Volleyball' || this.sportName() === 'Basketball');
 
   protected locations = signal<LocationEntity[]>([]);
 
@@ -107,6 +110,7 @@ export class CreatePractice {
     effect(() => {
       const id = this._teamId();
       if (id) {
+        void this.loadTeam(id);
         void this.loadSeasonDefaults(id);
         void this.loadLocations(id);
       }
@@ -127,6 +131,15 @@ export class CreatePractice {
     const id = this._teamId();
     if (id) {
       void this.loadSeasonDefaults(id);
+    }
+  }
+
+  private async loadTeam(teamId: string): Promise<void> {
+    try {
+      const team = await this.teamService.getTeam(teamId);
+      this.sportName.set(team?.sport?.name || '');
+    } catch {
+      // ignore
     }
   }
 

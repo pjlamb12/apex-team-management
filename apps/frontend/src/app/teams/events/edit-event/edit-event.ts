@@ -33,7 +33,7 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline, trashOutline } from 'ionicons/icons';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
-import { EventsService, EventEntity, LocationService, LocationEntity, LeaguesService, OpponentsService } from '@apex-team/client/data-access/team';
+import { EventsService, EventEntity, LocationService, LocationEntity, LeaguesService, OpponentsService, TeamService } from '@apex-team/client/data-access/team';
 import { LocationModal } from '@apex-team/client/ui/location-modal';
 import { League, OpponentWithStats } from '@apex-team/shared/util/models';
 import { CommonModule } from '@angular/common';
@@ -96,6 +96,7 @@ export class EditEvent {
   private readonly locationService = inject(LocationService);
   private readonly leaguesService = inject(LeaguesService);
   private readonly opponentsService = inject(OpponentsService);
+  private readonly teamService = inject(TeamService);
   private readonly modalCtrl = inject(ModalController);
   private readonly alertCtrl = inject(AlertController);
   protected readonly fb = inject(FormBuilder);
@@ -104,6 +105,11 @@ export class EditEvent {
   protected locations = signal<LocationEntity[]>([]);
   protected leagues = signal<League[]>([]);
   protected opponents = signal<OpponentWithStats[]>([]);
+  protected sportName = signal<string>('');
+  protected teamLoaded = signal(false);
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
+  protected isBasketball = computed(() => this.sportName() === 'Basketball');
+  protected isIndoor = computed(() => this.isVolleyball() || this.isBasketball());
   protected isLoading = signal(false);
   protected isSaving = signal(false);
   protected errorMessage = signal<string | null>(null);
@@ -134,6 +140,7 @@ export class EditEvent {
       const tId = this.teamId();
       const eId = this.eventIdSignal();
       if (tId && eId) {
+        void this.loadTeam(tId);
         void this.loadEvent(tId, eId);
         void this.loadLocations(tId);
         void this.loadOpponents(tId);
@@ -147,6 +154,17 @@ export class EditEvent {
         void this.loadLeagues(event.seasonId);
       }
     });
+  }
+
+  private async loadTeam(teamId: string): Promise<void> {
+    try {
+      const team = await this.teamService.getTeam(teamId);
+      this.sportName.set(team?.sport?.name || '');
+    } catch {
+      // ignore
+    } finally {
+      this.teamLoaded.set(true);
+    }
   }
 
   protected async loadLocations(teamId: string): Promise<void> {

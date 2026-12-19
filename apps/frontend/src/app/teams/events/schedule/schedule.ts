@@ -46,7 +46,7 @@ import {
   buildOutline,
   cloudUploadOutline,
 } from 'ionicons/icons';
-import { EventsService, EventEntity, SeasonsService, LeaguesService } from '@apex-team/client/data-access/team';
+import { EventsService, EventEntity, SeasonsService, LeaguesService, TeamService } from '@apex-team/client/data-access/team';
 import { Season, League } from '@apex-team/shared/util/models';
 import { SocketService } from '@apex-team/client/data-access/socket';
 
@@ -101,6 +101,7 @@ export class Schedule implements OnDestroy {
   private readonly eventsService = inject(EventsService);
   private readonly seasonsService = inject(SeasonsService);
   private readonly leaguesService = inject(LeaguesService);
+  private readonly teamService = inject(TeamService);
   private readonly alertCtrl = inject(AlertController);
   private readonly actionSheetCtrl = inject(ActionSheetController);
   private readonly modalCtrl = inject(ModalController);
@@ -113,6 +114,8 @@ export class Schedule implements OnDestroy {
   
   protected leagues = signal<League[]>([]);
   protected selectedLeagueId = signal<string | null>(null);
+  protected sportName = signal<string>('');
+  protected isIndoor = computed(() => this.sportName() === 'Volleyball' || this.sportName() === 'Basketball');
 
   protected isLoading = signal(false);
   protected isLoadingSeasons = signal(false);
@@ -178,6 +181,17 @@ export class Schedule implements OnDestroy {
       trophyOutline,
       buildOutline,
       cloudUploadOutline,
+    });
+
+    // Load team sport whenever teamId changes
+    effect(() => {
+      const id = this._teamId();
+      if (id) {
+        void this.teamService
+          .getTeam(id)
+          .then((t) => this.sportName.set(t?.sport?.name || ''))
+          .catch(() => undefined);
+      }
     });
 
     // Load events whenever teamId, scope, selectedSeasonId, selectedLeagueId, or refreshTrigger changes
