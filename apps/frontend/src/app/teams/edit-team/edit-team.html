@@ -57,11 +57,11 @@
                 <ion-badge slot="end" color="primary" class="font-bold">v1.6</ion-badge>
               </ion-item>
 
-              <ion-item button [routerLink]="['/teams', teamId, 'settings', 'seasons']">
+              <ion-item button [routerLink]="['/teams', teamId, 'seasons']">
                 <ion-icon name="calendar-outline" slot="start" color="primary" class="text-xl mr-3"></ion-icon>
                 <ion-label>
                   <h2>Manage Seasons</h2>
-                  <p class="text-xs text-ap-muted">Configure periods and jersey colors</p>
+                  <p class="text-xs text-ap-muted">Manage seasons, competitions, and jersey colors</p>
                 </ion-label>
                 <ion-icon name="chevron-forward-outline" slot="end" color="medium" class="text-sm opacity-50"></ion-icon>
               </ion-item>
@@ -103,7 +103,7 @@
               <ion-item>
                 <ion-label>
                   <p class="text-xs text-ap-muted uppercase tracking-wide mb-1">Calendar Feed</p>
-                  <h2 class="text-sm font-mono truncate mr-2">{{ apiUrl }}/api/teams/calendar/{{ team()?.calendarSecret }}.ics</h2>
+                  <h2 class="text-sm font-mono truncate mr-2">{{ apiUrl }}/teams/calendar/{{ team()?.calendarSecret }}.ics</h2>
                 </ion-label>
                 <ion-buttons slot="end">
                   <ion-button (click)="copyCalendarUrl()" fill="clear" color="primary" [disabled]="!team()?.calendarSecret">
