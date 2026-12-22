@@ -91,14 +91,14 @@ ion-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--ap-border);
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--ap-border);
   background: var(--ap-surface);
   color: var(--ap-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 
