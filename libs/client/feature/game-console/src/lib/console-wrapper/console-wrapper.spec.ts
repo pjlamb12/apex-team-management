@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { LiveClockService } from '../live-clock.service';
 import { LiveGameStateService } from '../live-game-state.service';
 import { RuntimeConfigLoaderService } from 'runtime-config-loader';
-import { AlertController, ToastController } from '@ionic/angular/standalone';
+import { AlertController, ModalController, ToastController } from '@ionic/angular/standalone';
 import { of } from 'rxjs';
 import { PlaytimeService } from '../rotation-engine/playtime.service';
 import { EventsService } from '@apex-team/client/data-access/team';
@@ -20,6 +20,7 @@ describe('ConsoleWrapper', () => {
   let routeMock: any;
   let configMock: any;
   let alertControllerMock: any;
+  let modalControllerMock: any;
   let toastControllerMock: any;
   let stateService: LiveGameStateService;
 
@@ -65,6 +66,7 @@ describe('ConsoleWrapper', () => {
         return of({ opponent: 'Test Opponent' });
       }),
       patch: vi.fn(() => of({})),
+      post: vi.fn(() => of({})),
     };
 
     routeMock = {
@@ -87,6 +89,13 @@ describe('ConsoleWrapper', () => {
       }))
     };
 
+    modalControllerMock = {
+      create: vi.fn().mockImplementation(() => Promise.resolve({
+        present: vi.fn().mockResolvedValue(undefined),
+        onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: 'cancel' }),
+      }))
+    };
+
     toastControllerMock = {
       create: vi.fn().mockImplementation(() => Promise.resolve({
         present: vi.fn().mockImplementation(() => Promise.resolve())
@@ -101,6 +110,7 @@ describe('ConsoleWrapper', () => {
         { provide: LiveClockService, useValue: clockServiceMock },
         { provide: RuntimeConfigLoaderService, useValue: configMock },
         { provide: AlertController, useValue: alertControllerMock },
+        { provide: ModalController, useValue: modalControllerMock },
         { provide: ToastController, useValue: toastControllerMock },
         LiveGameStateService,
       ],
@@ -731,6 +741,60 @@ describe('ConsoleWrapper', () => {
 
       component['handleUndoAction']();
       expect(stateService.score().team).toBe(0);
+    });
+
+    it('should switch into Single Player Focus mode hiding court grid, bench, and box score', () => {
+      component['setVolleyballFocus']({
+        mode: 'single-player',
+        sections: ['attacking', 'passing', 'defense'],
+        focusedPlayerId: 'p1',
+      });
+      fixture.detectChanges();
+
+      expect(component['isVolleyballSinglePlayerFocus']()).toBe(true);
+      expect(component['volleyballFocusSummary']()).toBe('#1 John Server');
+      expect(fixture.nativeElement.querySelector('app-volleyball-rotation-strip')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-bench-view')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-volleyball-stat-pad')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.locked-player-banner')?.textContent).toContain('John Server');
+    });
+
+    it('should switch into Stat Focus mode filtering stat sections and keeping court grid visible', () => {
+      component['setVolleyballFocus']({
+        mode: 'stats',
+        sections: ['passing', 'defense'],
+        focusedPlayerId: null,
+      });
+      fixture.detectChanges();
+
+      expect(component['isVolleyballStatFocus']()).toBe(true);
+      expect(component['volleyballFocusSummary']()).toBe('Passing & Defense');
+      expect(fixture.nativeElement.querySelector('app-volleyball-rotation-strip')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[data-section="passing"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[data-section="attacking"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-bench-view')).toBeNull();
+    });
+
+    it('should keep active Focus Mode and display Set transition banner when advancing to Next Set', async () => {
+      component['setVolleyballFocus']({
+        mode: 'single-player',
+        sections: ['attacking', 'serving', 'passing', 'defense'],
+        focusedPlayerId: 'p1',
+      });
+      fixture.detectChanges();
+
+      await component['executeNextPeriod']();
+      fixture.detectChanges();
+
+      expect(component['isVolleyballSinglePlayerFocus']()).toBe(true);
+      expect(component['newSetFocusBannerPeriod']()).toBe(2);
+      const banner = fixture.nativeElement.querySelector('.vb-new-set-focus-banner');
+      expect(banner?.textContent).toContain('Set 2 started');
+      expect(banner?.textContent).toContain('#1 John Server');
+
+      component['dismissNewSetFocusBanner']();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.vb-new-set-focus-banner')).toBeNull();
     });
   });
 
