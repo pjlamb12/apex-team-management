@@ -94,6 +94,24 @@ export class EventEntity {
   @Column({ name: 'bonus_threshold', type: 'int', default: 5, nullable: true })
   bonusThreshold: number | null;
 
+  @Column({ name: 'best_of_sets', type: 'int', nullable: true })
+  bestOfSets: number | null;
+
+  @Column({ name: 'set_score_goal', type: 'int', nullable: true })
+  setScoreGoal: number | null;
+
+  @Column({ name: 'win_by_two', type: 'boolean', nullable: true })
+  winByTwo: boolean | null;
+
+  @Column({ name: 'point_cap', type: 'int', nullable: true })
+  pointCap: number | null;
+
+  @Column({ name: 'deciding_set_score_goal', type: 'int', nullable: true })
+  decidingSetScoreGoal: number | null;
+
+  @Column({ name: 'deciding_set_point_cap', type: 'int', nullable: true })
+  decidingSetPointCap: number | null;
+
   @Column({ name: 'current_period', type: 'int', default: 1 })
   currentPeriod: number;
 
