@@ -46,6 +46,7 @@ import {
     IonIcon,
   ],
   templateUrl: './volleyball-focus-modal.html',
+  styleUrl: './volleyball-focus-modal.scss',
 })
 export class VolleyballFocusModalComponent implements OnInit {
   private readonly modalCtrl = inject(ModalController);
