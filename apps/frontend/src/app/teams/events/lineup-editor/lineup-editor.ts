@@ -96,6 +96,8 @@ const VOLLEYBALL_ZONES: Record<number, VolleyballZoneMeta> = {
   5: { zone: 6, short: 'Z6 · BM', label: 'Back Middle', row: 'Back Row', isFrontRow: false, isServer: false },
 };
 
+const VOLLEYBALL_LIST_SLOT_ORDER = [0, 5, 4, 3, 2, 1]; // Back Right (Z1), Back Middle (Z6), Back Left (Z5), Front Left (Z4), Front Middle (Z3), Front Right (Z2)
+
 const VOLLEYBALL_SETTER_ROTATION_MAP: Record<number, number> = {
   0: 1, // Z1 -> Rotation 1
   5: 2, // Z6 -> Rotation 2
@@ -487,6 +489,13 @@ export class LineupEditor implements OnInit, OnDestroy {
     return this.slots()
       .filter((s) => s.slotIndex !== 99)
       .sort((a, b) => a.slotIndex - b.slotIndex);
+  });
+
+  protected volleyballListSlots = computed(() => {
+    const orderIndex = new Map(VOLLEYBALL_LIST_SLOT_ORDER.map((slotIdx, idx) => [slotIdx, idx]));
+    return this.slots()
+      .filter((s) => s.slotIndex !== 99)
+      .sort((a, b) => (orderIndex.get(a.slotIndex) ?? a.slotIndex) - (orderIndex.get(b.slotIndex) ?? b.slotIndex));
   });
 
   protected volleyballCourtPlayers = computed(() => {

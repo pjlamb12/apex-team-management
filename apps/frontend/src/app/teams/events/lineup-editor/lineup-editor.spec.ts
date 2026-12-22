@@ -563,6 +563,11 @@ describe('LineupEditor Pitch Layout Slot Assignment', () => {
       expect(courtPlayers.some((p: any) => p.slotIndex === 99 || p.id === 'vb-lib')).toBe(false);
     });
 
+    it('should order volleyballListSlots clockwise as BR (Z1), BM (Z6), BL (Z5), LF (Z4), MF (Z3), FR (Z2)', () => {
+      const ordered = (component as any).volleyballListSlots().map((s: any) => s.slotIndex);
+      expect(ordered).toEqual([0, 5, 4, 3, 2, 1]);
+    });
+
     it('should auto-fill empty Volleyball slots into standard 5-1 rotation from player preferred positions', () => {
       (component as any).slots.set([
         { slotIndex: 0, positionName: 'Setter', playerId: null },
