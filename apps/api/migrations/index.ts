@@ -58,6 +58,7 @@ import { AddOpponentOwnGoalEventDefinition1785000000000 } from './1785000000000-
 import { SeedBasketballSportAndEventDefinitions1785100000000 } from './1785100000000-SeedBasketballSportAndEventDefinitions';
 import { MakePlayerLastNameOptional1785200000000 } from './1785200000000-MakePlayerLastNameOptional';
 import { AddLeagueDatesAndSeasonJerseyDefaults1785300000000 } from './1785300000000-AddLeagueDatesAndSeasonJerseyDefaults';
+import { AddVolleyballFormatToEvents1785400000000 } from './1785400000000-AddVolleyballFormatToEvents';
 
 export const ALL_MIGRATIONS = [
   InitialSchema1744934400000,
@@ -120,6 +121,7 @@ export const ALL_MIGRATIONS = [
   SeedBasketballSportAndEventDefinitions1785100000000,
   MakePlayerLastNameOptional1785200000000,
   AddLeagueDatesAndSeasonJerseyDefaults1785300000000,
+  AddVolleyballFormatToEvents1785400000000,
 ];
 
 

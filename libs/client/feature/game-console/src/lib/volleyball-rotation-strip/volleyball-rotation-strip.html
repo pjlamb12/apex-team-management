@@ -82,14 +82,14 @@
               (keydown.enter)="handlePlayerClick(zone.player)"
               (keydown.space)="$event.preventDefault(); handlePlayerClick(zone.player)"
             >
-              <!-- Top Row: Zone Tag + Jersey + Server / Libero Badge -->
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded">
+              <!-- Top Row: Zone Tag + Jersey + Position / Server / Libero Badge (stacked on mobile) -->
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1 min-w-0">
+                <div class="flex items-center justify-between sm:justify-start gap-1 shrink-0">
+                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded whitespace-nowrap">
                     Z{{ zone.zoneNumber }}·{{ zone.roleShort }}
                   </span>
                   <div
-                    class="jersey-badge min-w-[28px] h-6 px-1 rounded-md font-black text-xs flex items-center justify-center transition-colors"
+                    class="jersey-badge min-w-[28px] h-6 px-1.5 rounded-md font-black text-xs flex items-center justify-center whitespace-nowrap transition-colors"
                     [class.bg-amber-400]="selectedPlayerId() === zone.player.id"
                     [class.text-black]="selectedPlayerId() === zone.player.id"
                     [class.bg-ap-surface]="selectedPlayerId() !== zone.player.id"
@@ -102,17 +102,17 @@
                 </div>
 
                 @if (zone.isLibero) {
-                  <span class="text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5">
+                  <span class="self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5 shrink-0">
                     <ion-icon name="shield-outline" class="text-[10px]"></ion-icon>
                     <span>LIBERO</span>
                   </span>
                 } @else if (zone.isServer) {
-                  <span class="server-badge text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse">
+                  <span class="server-badge self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse shrink-0">
                     <ion-icon name="flash-outline" class="text-[10px]"></ion-icon>
                     <span>SERVER</span>
                   </span>
                 } @else {
-                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate">
+                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate block min-w-0" [title]="zone.player.preferredPosition || 'Player'">
                     {{ zone.player.preferredPosition || 'Player' }}
                   </span>
                 }
@@ -191,14 +191,14 @@
               (keydown.enter)="handlePlayerClick(zone.player)"
               (keydown.space)="$event.preventDefault(); handlePlayerClick(zone.player)"
             >
-              <!-- Top Row: Zone Tag + Jersey + Server / Libero Badge -->
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded">
+              <!-- Top Row: Zone Tag + Jersey + Position / Server / Libero Badge (stacked on mobile) -->
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1 min-w-0">
+                <div class="flex items-center justify-between sm:justify-start gap-1 shrink-0">
+                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded whitespace-nowrap">
                     Z{{ zone.zoneNumber }}·{{ zone.roleShort }}
                   </span>
                   <div
-                    class="jersey-badge min-w-[28px] h-6 px-1 rounded-md font-black text-xs flex items-center justify-center transition-colors"
+                    class="jersey-badge min-w-[28px] h-6 px-1.5 rounded-md font-black text-xs flex items-center justify-center whitespace-nowrap transition-colors"
                     [class.bg-amber-400]="selectedPlayerId() === zone.player.id"
                     [class.text-black]="selectedPlayerId() === zone.player.id"
                     [class.bg-ap-surface]="selectedPlayerId() !== zone.player.id"
@@ -211,17 +211,17 @@
                 </div>
 
                 @if (zone.isLibero) {
-                  <span class="text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5">
+                  <span class="self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5 shrink-0">
                     <ion-icon name="shield-outline" class="text-[10px]"></ion-icon>
                     <span>LIBERO</span>
                   </span>
                 } @else if (zone.isServer) {
-                  <span class="server-badge text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse">
+                  <span class="server-badge self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse shrink-0">
                     <ion-icon name="flash-outline" class="text-[10px]"></ion-icon>
                     <span>SERVER</span>
                   </span>
                 } @else {
-                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate">
+                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate block min-w-0" [title]="zone.player.preferredPosition || 'Player'">
                     {{ zone.player.preferredPosition || 'Player' }}
                   </span>
                 }
@@ -356,13 +356,13 @@
               (keydown.enter)="handlePlayerClick(zone.player)"
               (keydown.space)="$event.preventDefault(); handlePlayerClick(zone.player)"
             >
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1 min-w-0">
+                <div class="flex items-center justify-between sm:justify-start gap-1 shrink-0">
+                  <span class="text-[9px] font-black uppercase tracking-wider text-ap-muted bg-black/30 px-1 py-0.5 rounded whitespace-nowrap">
                     Z{{ zone.zoneNumber }}
                   </span>
                   <div
-                    class="jersey-badge min-w-[28px] h-6 px-1 rounded-md font-black text-xs flex items-center justify-center transition-colors"
+                    class="jersey-badge min-w-[28px] h-6 px-1.5 rounded-md font-black text-xs flex items-center justify-center whitespace-nowrap transition-colors"
                     [class.bg-amber-400]="selectedPlayerId() === zone.player.id"
                     [class.text-black]="selectedPlayerId() === zone.player.id"
                     [class.bg-ap-surface]="selectedPlayerId() !== zone.player.id"
@@ -375,17 +375,17 @@
                 </div>
 
                 @if (zone.isLibero) {
-                  <span class="text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5">
+                  <span class="self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-purple-600 text-white px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5 shrink-0">
                     <ion-icon name="shield-outline" class="text-[10px]"></ion-icon>
                     <span>LIBERO</span>
                   </span>
                 } @else if (zone.isServer) {
-                  <span class="server-badge text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse">
+                  <span class="server-badge self-start sm:self-auto text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded shadow flex items-center gap-0.5 animate-pulse shrink-0">
                     <ion-icon name="flash-outline" class="text-[10px]"></ion-icon>
                     <span>SERVER</span>
                   </span>
                 } @else {
-                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate">
+                  <span class="text-[9px] font-bold text-ap-muted uppercase truncate block min-w-0" [title]="zone.player.preferredPosition || 'Player'">
                     {{ zone.player.preferredPosition || 'Player' }}
                   </span>
                 }

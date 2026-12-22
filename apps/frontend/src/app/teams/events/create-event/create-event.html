@@ -190,6 +190,80 @@
             </ngx-control-errors-display>
           }
 
+          @if (teamLoaded() && isVolleyball()) {
+            <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+              Match Format (from Competition Defaults)
+            </div>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Best of (Sets)"
+                  labelPlacement="floating"
+                  formControlName="bestOfSets"
+                  type="number"
+                  placeholder="e.g. 3 or 5"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Set Target Score"
+                  labelPlacement="floating"
+                  formControlName="setScoreGoal"
+                  type="number"
+                  placeholder="e.g. 25"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-toggle formControlName="winByTwo" justify="space-between">
+                  Win by Two
+                </ion-toggle>
+              </ion-item>
+            </ngx-control-errors-display>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Point Cap (Optional)"
+                  labelPlacement="floating"
+                  formControlName="pointCap"
+                  type="number"
+                  placeholder="Leave blank for no cap"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Deciding Set Target Score"
+                  labelPlacement="floating"
+                  formControlName="decidingSetScoreGoal"
+                  type="number"
+                  placeholder="e.g. 15"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+
+            <ngx-control-errors-display>
+              <ion-item>
+                <ion-input
+                  label="Deciding Set Point Cap (Optional)"
+                  labelPlacement="floating"
+                  formControlName="decidingSetPointCap"
+                  type="number"
+                  placeholder="Leave blank for no cap"
+                ></ion-input>
+              </ion-item>
+            </ngx-control-errors-display>
+          }
+
           @if (errorMessage()) {
             <ion-text color="danger">
               <p class="text-sm mt-2">{{ errorMessage() }}</p>

@@ -459,4 +459,136 @@ describe('LineupEditor Pitch Layout Slot Assignment', () => {
       expect((component as any).currentFormation()).toBe('2-3 Zone');
     });
   });
+
+  describe('Volleyball Starting Lineup & Rotation', () => {
+    const vbPlayers = [
+      { id: 'vb-s', firstName: 'Jordyn', lastName: 'Poulter', jerseyNumber: 1, preferredPosition: 'Setter', isActive: true },
+      { id: 'vb-oh1', firstName: 'Alexa', lastName: 'Gray', jerseyNumber: 10, preferredPosition: 'Outside Hitter', isActive: true },
+      { id: 'vb-mb1', firstName: 'Serena', lastName: 'Gray', jerseyNumber: 11, preferredPosition: 'Middle Blocker', isActive: true },
+      { id: 'vb-opp', firstName: 'Heidy', lastName: 'Casanova', jerseyNumber: 14, preferredPosition: 'Opposite Hitter, Outside Hitter', isActive: true },
+      { id: 'vb-oh2', firstName: 'Roni', lastName: 'Jones-Perry', jerseyNumber: 12, preferredPosition: 'Outside Hitter', isActive: true },
+      { id: 'vb-mb2', firstName: 'Tori', lastName: 'Dixon', jerseyNumber: 6, preferredPosition: 'Middle Blocker', isActive: true },
+      { id: 'vb-lib', firstName: 'Manami', lastName: 'Kojima', jerseyNumber: 16, preferredPosition: 'Libero', isActive: true },
+      { id: 'vb-ds', firstName: 'Skylar', lastName: 'Fields', jerseyNumber: 5, preferredPosition: 'Defensive Specialist', isActive: true },
+    ];
+
+    beforeEach(() => {
+      (component as any).team.set({
+        id: 't-vb',
+        name: 'Apex Spikers VB',
+        sport: {
+          name: 'Volleyball',
+          positionTypes: ['Setter', 'Outside Hitter', 'Opposite Hitter', 'Middle Blocker', 'Libero', 'Defensive Specialist'],
+        },
+      });
+      (component as any).event.set({
+        id: 'e-vb',
+        playersOnField: 6,
+      });
+      (component as any).players.set(vbPlayers);
+      (component as any).slots.set([
+        { slotIndex: 0, positionName: 'Setter', playerId: 'vb-s' },
+        { slotIndex: 1, positionName: 'Middle Blocker', playerId: 'vb-mb1' },
+        { slotIndex: 2, positionName: 'Outside Hitter', playerId: 'vb-oh1' },
+        { slotIndex: 3, positionName: 'Opposite Hitter', playerId: 'vb-opp' },
+        { slotIndex: 4, positionName: 'Outside Hitter', playerId: 'vb-oh2' },
+        { slotIndex: 5, positionName: 'Middle Blocker', playerId: 'vb-mb2' },
+        { slotIndex: 99, positionName: 'Libero', playerId: 'vb-lib' },
+      ]);
+    });
+
+    it('should move positionName WITH the player when swapping two Volleyball court players', () => {
+      // Select Serena Gray (MB at Z2/slot 1)
+      component['handlePitchPlayerSelected']({ player: vbPlayers[2] as any, event: new MouseEvent('click') });
+      // Tap Alexa Gray (OH at Z3/slot 2) to swap
+      component['handlePitchPlayerSelected']({ player: vbPlayers[1] as any, event: new MouseEvent('click') });
+
+      const slots = component['slots']();
+      const z2 = slots.find((s) => s.slotIndex === 1);
+      const z3 = slots.find((s) => s.slotIndex === 2);
+
+      expect(z2?.playerId).toBe('vb-oh1');
+      expect(z2?.positionName).toBe('Outside Hitter');
+      expect(z3?.playerId).toBe('vb-mb1');
+      expect(z3?.positionName).toBe('Middle Blocker');
+    });
+
+    it('should preserve player positionName when moving to an empty Volleyball zone', () => {
+      // Clear Z3 (slot 2)
+      component['updateSlotBySlotIndex'](2, 'playerId', null);
+      // Select Serena Gray (MB at Z2/slot 1) and move to empty Z3 (slot 2)
+      component['assignPlayerToSlot']('vb-mb1', 2);
+
+      const slots = component['slots']();
+      const z2 = slots.find((s) => s.slotIndex === 1);
+      const z3 = slots.find((s) => s.slotIndex === 2);
+
+      expect(z2?.playerId).toBeNull();
+      expect(z3?.playerId).toBe('vb-mb1');
+      expect(z3?.positionName).toBe('Middle Blocker');
+    });
+
+    it('should auto-fill a player preferred position when assigned to a Volleyball zone', () => {
+      // Assign Skylar Fields (Defensive Specialist) to Z5 (currently Outside Hitter)
+      component['updateSlotBySlotIndex'](4, 'playerId', 'vb-ds');
+      const z5 = component['slots']().find((s) => s.slotIndex === 4);
+      expect(z5?.playerId).toBe('vb-ds');
+      expect(z5?.positionName).toBe('Defensive Specialist');
+    });
+
+    it('should rotate both players and roles clockwise and update rotation label', () => {
+      expect((component as any).volleyballRotationLabel()).toBe('R1 · Setter Z1');
+
+      component['rotateStartingLineup']();
+
+      const slots = component['slots']();
+      // Z1 (slot 0) receives old Z2 (slot 1: vb-mb1 / Middle Blocker)
+      expect(slots.find((s) => s.slotIndex === 0)).toEqual({
+        slotIndex: 0,
+        playerId: 'vb-mb1',
+        positionName: 'Middle Blocker',
+      });
+      // Z6 (slot 5) receives old Z1 (slot 0: vb-s / Setter)
+      expect(slots.find((s) => s.slotIndex === 5)).toEqual({
+        slotIndex: 5,
+        playerId: 'vb-s',
+        positionName: 'Setter',
+      });
+      expect((component as any).volleyballRotationLabel()).toBe('R2 · Setter Z6');
+    });
+
+    it('should exclude Libero (slot 99) from volleyballCourtPlayers so it never overlaps Z5', () => {
+      const courtPlayers = (component as any).volleyballCourtPlayers();
+      expect(courtPlayers.length).toBe(6);
+      expect(courtPlayers.some((p: any) => p.slotIndex === 99 || p.id === 'vb-lib')).toBe(false);
+    });
+
+    it('should order volleyballListSlots clockwise as BR (Z1), BM (Z6), BL (Z5), LF (Z4), MF (Z3), FR (Z2)', () => {
+      const ordered = (component as any).volleyballListSlots().map((s: any) => s.slotIndex);
+      expect(ordered).toEqual([0, 5, 4, 3, 2, 1]);
+    });
+
+    it('should auto-fill empty Volleyball slots into standard 5-1 rotation from player preferred positions', () => {
+      (component as any).slots.set([
+        { slotIndex: 0, positionName: 'Setter', playerId: null },
+        { slotIndex: 1, positionName: 'Outside Hitter', playerId: null },
+        { slotIndex: 2, positionName: 'Middle Blocker', playerId: null },
+        { slotIndex: 3, positionName: 'Opposite Hitter', playerId: null },
+        { slotIndex: 4, positionName: 'Outside Hitter', playerId: null },
+        { slotIndex: 5, positionName: 'Middle Blocker', playerId: null },
+        { slotIndex: 99, positionName: 'Libero', playerId: null },
+      ]);
+
+      component['autoFillVolleyballLineup']();
+
+      const slots = component['slots']();
+      expect(slots.find((s) => s.slotIndex === 0)?.playerId).toBe('vb-s');
+      expect(slots.find((s) => s.slotIndex === 1)?.playerId).toBe('vb-oh1');
+      expect(slots.find((s) => s.slotIndex === 2)?.playerId).toBe('vb-mb1');
+      expect(slots.find((s) => s.slotIndex === 3)?.playerId).toBe('vb-opp');
+      expect(slots.find((s) => s.slotIndex === 4)?.playerId).toBe('vb-oh2');
+      expect(slots.find((s) => s.slotIndex === 5)?.playerId).toBe('vb-mb2');
+      expect(slots.find((s) => s.slotIndex === 99)?.playerId).toBe('vb-lib');
+    });
+  });
 });

@@ -119,8 +119,14 @@ export class CreateEvent {
     uniformColor: [''],
     isHomeGame: [true],
     periodCount: [2, [Validators.min(1)]],
-    periodLengthMinutes: [45, [Validators.min(1)]],
+    periodLengthMinutes: [45 as number | null, [Validators.min(1)]],
     playersOnField: [11, [Validators.min(1)]],
+    bestOfSets: [5, [Validators.min(1)]],
+    setScoreGoal: [25, [Validators.min(1)]],
+    winByTwo: [true],
+    pointCap: [null as number | null, [Validators.min(1)]],
+    decidingSetScoreGoal: [15, [Validators.min(1)]],
+    decidingSetPointCap: [null as number | null, [Validators.min(1)]],
     repeat: ['none'],
   });
 
@@ -158,21 +164,32 @@ export class CreateEvent {
   ionViewWillEnter(): void {
     this.isSaving.set(false);
     this.errorMessage.set(null);
+    const defaultLeagueId = this.leagues().length > 0 ? this.leagues()[0].id : '';
     this.form.reset({
       opponent: '',
-      leagueId: this.leagues().length > 0 ? this.leagues()[0].id : '',
+      leagueId: defaultLeagueId,
       scheduledAt: toLocalISOString(new Date()),
       locationId: '',
       locationName: '',
       uniformColor: '',
       isHomeGame: true,
-      periodCount: 2,
-      periodLengthMinutes: 45,
-      playersOnField: 11,
+      periodCount: this.isVolleyball() ? 5 : this.isBasketball() ? 4 : 2,
+      periodLengthMinutes: this.isVolleyball() ? null : this.isBasketball() ? 10 : 45,
+      playersOnField: this.isVolleyball() ? 6 : this.isBasketball() ? 5 : 11,
+      bestOfSets: 5,
+      setScoreGoal: 25,
+      winByTwo: true,
+      pointCap: null,
+      decidingSetScoreGoal: 15,
+      decidingSetPointCap: null,
       repeat: 'none',
     });
+    if (defaultLeagueId) {
+      this.applyLeagueDefaults(true, defaultLeagueId);
+    }
     const id = this._teamId();
     if (id) {
+      void this.loadTeam(id);
       void this.loadSeason(id);
     }
   }
@@ -310,6 +327,12 @@ export class CreateEvent {
         ? null
         : (league.periodLengthMinutes || (isBb ? 10 : 45)),
       playersOnField: isVb ? 6 : (league.playersOnField || (isBb ? 5 : 11)),
+      bestOfSets: league.bestOfSets ?? 5,
+      setScoreGoal: league.setScoreGoal ?? 25,
+      winByTwo: league.winByTwo ?? true,
+      pointCap: league.pointCap ?? null,
+      decidingSetScoreGoal: league.decidingSetScoreGoal ?? 15,
+      decidingSetPointCap: league.decidingSetPointCap ?? null,
     };
 
     const season = this.activeSeason();
@@ -340,7 +363,9 @@ export class CreateEvent {
     try {
       const { 
         opponent, opponentId, leagueId, scheduledAt, locationId, locationName, uniformColor, 
-        isHomeGame, periodCount, periodLengthMinutes, playersOnField, repeat 
+        isHomeGame, periodCount, periodLengthMinutes, playersOnField,
+        bestOfSets, setScoreGoal, winByTwo, pointCap, decidingSetScoreGoal, decidingSetPointCap,
+        repeat 
       } = this.form.getRawValue();
 
       // Find matching opponent if opponentId is not explicitly set
@@ -372,7 +397,7 @@ export class CreateEvent {
           uniformColor: uniformColor || undefined,
           isHomeGame: isHomeGame ?? true,
           periodCount: this.isVolleyball()
-            ? (this.leagues().find((l) => l.id === leagueId)?.bestOfSets || Number(periodCount) || 5)
+            ? (bestOfSets ? Number(bestOfSets) : (this.leagues().find((l) => l.id === leagueId)?.bestOfSets || 5))
             : (periodCount ? Number(periodCount) : undefined),
           periodLengthMinutes: this.isVolleyball()
             ? undefined
@@ -380,6 +405,16 @@ export class CreateEvent {
           playersOnField: this.isVolleyball()
             ? 6
             : (playersOnField ? Number(playersOnField) : undefined),
+          ...(this.isVolleyball()
+            ? {
+                bestOfSets: bestOfSets ? Number(bestOfSets) : 5,
+                setScoreGoal: setScoreGoal ? Number(setScoreGoal) : 25,
+                winByTwo: winByTwo ?? true,
+                pointCap: pointCap ? Number(pointCap) : null,
+                decidingSetScoreGoal: decidingSetScoreGoal ? Number(decidingSetScoreGoal) : 15,
+                decidingSetPointCap: decidingSetPointCap ? Number(decidingSetPointCap) : null,
+              }
+            : {}),
           recurrenceRule,
         })
       );

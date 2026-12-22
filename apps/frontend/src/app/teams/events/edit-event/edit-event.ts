@@ -131,6 +131,12 @@ export class EditEvent {
     periodCount: [null as number | null, [Validators.min(1)]],
     periodLengthMinutes: [null as number | null, [Validators.min(1)]],
     playersOnField: [null as number | null, [Validators.min(1)]],
+    bestOfSets: [5 as number | null, [Validators.min(1)]],
+    setScoreGoal: [25 as number | null, [Validators.min(1)]],
+    winByTwo: [true as boolean | null],
+    pointCap: [null as number | null, [Validators.min(1)]],
+    decidingSetScoreGoal: [15 as number | null, [Validators.min(1)]],
+    decidingSetPointCap: [null as number | null, [Validators.min(1)]],
   });
 
   constructor() {
@@ -286,6 +292,15 @@ export class EditEvent {
         periodCount: data.periodCount ?? null,
         periodLengthMinutes: data.periodLengthMinutes ?? null,
         playersOnField: data.playersOnField ?? null,
+        bestOfSets: data.bestOfSets ?? data.league?.bestOfSets ?? data.periodCount ?? 5,
+        setScoreGoal: data.setScoreGoal ?? data.league?.setScoreGoal ?? 25,
+        winByTwo: data.winByTwo ?? data.league?.winByTwo ?? true,
+        pointCap: data.pointCap !== undefined && data.pointCap !== null ? data.pointCap : (data.league?.pointCap ?? null),
+        decidingSetScoreGoal: data.decidingSetScoreGoal ?? data.league?.decidingSetScoreGoal ?? 15,
+        decidingSetPointCap:
+          data.decidingSetPointCap !== undefined && data.decidingSetPointCap !== null
+            ? data.decidingSetPointCap
+            : (data.league?.decidingSetPointCap ?? null),
       });
       
       if (data.type === 'practice') {
@@ -349,7 +364,8 @@ export class EditEvent {
       const { 
         opponent, opponentId, leagueId, scheduledAt, locationId, locationName, uniformColor, status,
         isHomeGame, durationMinutes, notes, goalsFor, goalsAgainst, 
-        periodCount, periodLengthMinutes, playersOnField 
+        periodCount, periodLengthMinutes, playersOnField,
+        bestOfSets, setScoreGoal, winByTwo, pointCap, decidingSetScoreGoal, decidingSetPointCap
       } = this.form.getRawValue();
 
       const matchedOpp = this.opponents().find(
@@ -371,9 +387,25 @@ export class EditEvent {
           notes: notes || undefined,
           goalsFor: goalsFor,
           goalsAgainst: goalsAgainst,
-          periodCount: periodCount ? Number(periodCount) : undefined,
-          periodLengthMinutes: periodLengthMinutes ? Number(periodLengthMinutes) : undefined,
-          playersOnField: playersOnField ? Number(playersOnField) : undefined,
+          periodCount: this.isVolleyball()
+            ? (bestOfSets ? Number(bestOfSets) : undefined)
+            : (periodCount ? Number(periodCount) : undefined),
+          periodLengthMinutes: this.isVolleyball()
+            ? undefined
+            : (periodLengthMinutes ? Number(periodLengthMinutes) : undefined),
+          playersOnField: this.isVolleyball()
+            ? 6
+            : (playersOnField ? Number(playersOnField) : undefined),
+          ...(this.isVolleyball()
+            ? {
+                bestOfSets: bestOfSets ? Number(bestOfSets) : 5,
+                setScoreGoal: setScoreGoal ? Number(setScoreGoal) : 25,
+                winByTwo: winByTwo ?? true,
+                pointCap: pointCap ? Number(pointCap) : null,
+                decidingSetScoreGoal: decidingSetScoreGoal ? Number(decidingSetScoreGoal) : 15,
+                decidingSetPointCap: decidingSetPointCap ? Number(decidingSetPointCap) : null,
+              }
+            : {}),
         })
       );
       // Navigate back to schedule

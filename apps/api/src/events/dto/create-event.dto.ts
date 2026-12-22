@@ -86,6 +86,35 @@ export class CreateEventDto {
   @IsOptional()
   bonusThreshold?: number;
 
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  bestOfSets?: number | null;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  setScoreGoal?: number | null;
+
+  @IsBoolean()
+  @IsOptional()
+  winByTwo?: boolean | null;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  pointCap?: number | null;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  decidingSetScoreGoal?: number | null;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  decidingSetPointCap?: number | null;
+
   @IsString()
   @IsOptional()
   recurrenceRule?: string;

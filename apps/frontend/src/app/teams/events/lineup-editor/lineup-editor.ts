@@ -3,7 +3,11 @@ import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SocketService } from '@apex-team/client/data-access/socket';
-import { formatPlayerFullName } from '@apex-team/shared/util/models';
+import {
+  formatPlayerFullName,
+  parsePreferredPositions,
+  hasPreferredPosition,
+} from '@apex-team/shared/util/models';
 import {
   IonContent,
   IonHeader,
@@ -29,7 +33,16 @@ import {
   AlertController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { settingsOutline, refreshOutline, shieldOutline, warningOutline, trashOutline } from 'ionicons/icons';
+import {
+  settingsOutline,
+  refreshOutline,
+  shieldOutline,
+  warningOutline,
+  trashOutline,
+  sparklesOutline,
+  closeOutline,
+  swapHorizontalOutline,
+} from 'ionicons/icons';
 import {
   EventsService,
   EventEntity,
@@ -65,16 +78,45 @@ interface LineupSlot {
   playerId: string | null;
 }
 
+export interface VolleyballZoneMeta {
+  zone: number;
+  short: string;
+  label: string;
+  row: 'Front Row' | 'Back Row';
+  isFrontRow: boolean;
+  isServer: boolean;
+}
+
+const VOLLEYBALL_ZONES: Record<number, VolleyballZoneMeta> = {
+  0: { zone: 1, short: 'Z1 · BR', label: 'Back Right', row: 'Back Row', isFrontRow: false, isServer: true },
+  1: { zone: 2, short: 'Z2 · FR', label: 'Front Right', row: 'Front Row', isFrontRow: true, isServer: false },
+  2: { zone: 3, short: 'Z3 · MF', label: 'Middle Front', row: 'Front Row', isFrontRow: true, isServer: false },
+  3: { zone: 4, short: 'Z4 · LF', label: 'Left Front', row: 'Front Row', isFrontRow: true, isServer: false },
+  4: { zone: 5, short: 'Z5 · BL', label: 'Back Left', row: 'Back Row', isFrontRow: false, isServer: false },
+  5: { zone: 6, short: 'Z6 · BM', label: 'Back Middle', row: 'Back Row', isFrontRow: false, isServer: false },
+};
+
+const VOLLEYBALL_LIST_SLOT_ORDER = [0, 5, 4, 3, 2, 1]; // Back Right (Z1), Back Middle (Z6), Back Left (Z5), Front Left (Z4), Front Middle (Z3), Front Right (Z2)
+
+const VOLLEYBALL_SETTER_ROTATION_MAP: Record<number, number> = {
+  0: 1, // Z1 -> Rotation 1
+  5: 2, // Z6 -> Rotation 2
+  4: 3, // Z5 -> Rotation 3
+  3: 4, // Z4 -> Rotation 4
+  2: 5, // Z3 -> Rotation 5
+  1: 6, // Z2 -> Rotation 6
+};
+
 function getPositionFromSlot(slot: number, sportName?: string, positionTypes?: string[]): string {
   if (sportName === 'Volleyball') {
     if (slot === 99) return 'Libero';
     const defaults = [
-      'Opposite Hitter', // Slot 0 / Zone 1
-      'Outside Hitter',  // Slot 1 / Zone 2
-      'Middle Blocker',  // Slot 2 / Zone 3
-      'Opposite Hitter', // Slot 3 / Zone 4
-      'Outside Hitter',  // Slot 4 / Zone 5
-      'Middle Blocker',  // Slot 5 / Zone 6
+      'Setter',          // Slot 0 / Zone 1 (Back Right · Server)
+      'Outside Hitter',  // Slot 1 / Zone 2 (Front Right)
+      'Middle Blocker',  // Slot 2 / Zone 3 (Middle Front)
+      'Opposite Hitter', // Slot 3 / Zone 4 (Left Front)
+      'Outside Hitter',  // Slot 4 / Zone 5 (Back Left)
+      'Middle Blocker',  // Slot 5 / Zone 6 (Back Middle)
     ];
     return defaults[slot] || 'Outside Hitter';
   }
@@ -443,6 +485,192 @@ export class LineupEditor implements OnInit, OnDestroy {
       .filter((p): p is Player & { slotIndex: number } => p !== null);
   });
 
+  protected volleyballCourtSlots = computed(() => {
+    return this.slots()
+      .filter((s) => s.slotIndex !== 99)
+      .sort((a, b) => a.slotIndex - b.slotIndex);
+  });
+
+  protected volleyballListSlots = computed(() => {
+    const orderIndex = new Map(VOLLEYBALL_LIST_SLOT_ORDER.map((slotIdx, idx) => [slotIdx, idx]));
+    return this.slots()
+      .filter((s) => s.slotIndex !== 99)
+      .sort((a, b) => (orderIndex.get(a.slotIndex) ?? a.slotIndex) - (orderIndex.get(b.slotIndex) ?? b.slotIndex));
+  });
+
+  protected volleyballCourtPlayers = computed(() => {
+    return this.pitchPlayers().filter((p) => p.slotIndex !== 99);
+  });
+
+  protected volleyballRotationLabel = computed<string | null>(() => {
+    if (this.sportName() !== 'Volleyball') return null;
+    const setterSlots = this.volleyballCourtSlots().filter(
+      (s) => !!s.playerId && (s.positionName || '').trim().toLowerCase() === 'setter'
+    );
+    if (setterSlots.length === 1) {
+      const slot = setterSlots[0];
+      const rotNum = VOLLEYBALL_SETTER_ROTATION_MAP[slot.slotIndex];
+      const zoneNum = slot.slotIndex + 1;
+      return rotNum ? `R${rotNum} · Setter Z${zoneNum}` : null;
+    }
+    if (setterSlots.length === 2) {
+      const zones = setterSlots.map((s) => `Z${s.slotIndex + 1}`).join(' & ');
+      return `6-2 · Setters ${zones}`;
+    }
+    return null;
+  });
+
+  protected hasEmptyVolleyballSlots = computed(() => {
+    if (this.sportName() !== 'Volleyball') return false;
+    return this.volleyballCourtSlots().some((s) => !s.playerId);
+  });
+
+  protected selectedVolleyballCourtSlot = computed(() => {
+    if (this.sportName() !== 'Volleyball') return null;
+    const selId = this.selectedPlayerId();
+    if (!selId) return null;
+    const slots = this.slots();
+    const slotIndexInArray = slots.findIndex((s) => s.slotIndex !== 99 && s.playerId === selId);
+    if (slotIndexInArray === -1) return null;
+    const slot = slots[slotIndexInArray];
+    const player = this.players().find((p) => p.id === selId) || null;
+    if (!player) return null;
+    return {
+      slotIndexInArray,
+      slot,
+      player,
+      zone: this.getVolleyballZone(slot.slotIndex),
+    };
+  });
+
+  protected getVolleyballZone(slotIndex: number): VolleyballZoneMeta {
+    return (
+      VOLLEYBALL_ZONES[slotIndex] || {
+        zone: slotIndex + 1,
+        short: `Z${slotIndex + 1}`,
+        label: `Zone ${slotIndex + 1}`,
+        row: 'Front Row',
+        isFrontRow: true,
+        isServer: false,
+      }
+    );
+  }
+
+  protected formatPlayerOptionLabel(player: PlayerEntity): string {
+    const num = player.jerseyNumber !== null && player.jerseyNumber !== undefined ? `#${player.jerseyNumber} ` : '';
+    const name = formatPlayerFullName(player);
+    const prefs = parsePreferredPositions(player.preferredPosition);
+    return prefs.length > 0 ? `${num}${name} (${prefs.join(', ')})` : `${num}${name}`;
+  }
+
+  protected formatPlayerDisplayName(player: PlayerEntity): string {
+    return formatPlayerFullName(player);
+  }
+
+  protected resolveVolleyballPositionForPlayer(playerId: string, fallbackPosition: string | null): string {
+    const player = this.players().find((p) => p.id === playerId);
+    const options = this.positionOptions();
+    const matchOption = (pos: string): string => {
+      const found = options.find((opt: string) => opt.toLowerCase() === pos.toLowerCase());
+      return found || pos;
+    };
+
+    const prefs = parsePreferredPositions(player?.preferredPosition);
+    const courtPrefs = prefs.filter((p) => p.toLowerCase() !== 'libero');
+
+    if (courtPrefs.length > 0) {
+      if (fallbackPosition && courtPrefs.some((p) => p.toLowerCase() === fallbackPosition.toLowerCase())) {
+        return matchOption(fallbackPosition);
+      }
+      return matchOption(courtPrefs[0]);
+    }
+
+    return fallbackPosition || 'Outside Hitter';
+  }
+
+  protected autoFillVolleyballLineup(): void {
+    if (this.sportName() !== 'Volleyball') return;
+
+    const absent = this.absentPlayerIds();
+    const activeRoster = this.players().filter((p) => !absent.has(p.id) && p.isActive !== false);
+    if (activeRoster.length === 0) {
+      this.toastMessage.set('No available players to auto-fill.');
+      return;
+    }
+
+    let filledCount = 0;
+
+    this.slots.update((prev) => {
+      const next = prev.map((s) => ({ ...s }));
+      const usedIds = new Set(next.map((s) => s.playerId).filter((id): id is string => !!id));
+
+      const takeByPosition = (targetPosition: string): PlayerEntity | undefined => {
+        const candidate = activeRoster.find(
+          (p) => !usedIds.has(p.id) && hasPreferredPosition(p.preferredPosition, targetPosition)
+        );
+        if (candidate) {
+          usedIds.add(candidate.id);
+        }
+        return candidate;
+      };
+
+      // 1. Fill Libero (slot 99) if empty and a Libero is on the roster
+      const liberoSlot = next.find((s) => s.slotIndex === 99);
+      if (liberoSlot && !liberoSlot.playerId) {
+        const libero = takeByPosition('Libero');
+        if (libero) {
+          liberoSlot.playerId = libero.id;
+          liberoSlot.positionName = 'Libero';
+          filledCount++;
+        }
+      }
+
+      // 2. Fill empty court slots (Z1..Z6) matching standard 5-1 rotation 1 defaults
+      const standardRoles: Record<number, string> = {
+        0: 'Setter',
+        1: 'Outside Hitter',
+        2: 'Middle Blocker',
+        3: 'Opposite Hitter',
+        4: 'Outside Hitter',
+        5: 'Middle Blocker',
+      };
+
+      const courtSlots = next
+        .filter((s) => s.slotIndex !== 99)
+        .sort((a, b) => a.slotIndex - b.slotIndex);
+
+      for (const slot of courtSlots) {
+        if (slot.playerId) continue;
+        const desiredRole = standardRoles[slot.slotIndex] || slot.positionName || 'Outside Hitter';
+        const matched = takeByPosition(desiredRole);
+        if (matched) {
+          slot.playerId = matched.id;
+          slot.positionName = desiredRole;
+          filledCount++;
+        }
+      }
+
+      // 3. Fill any still-empty court slots with remaining available non-Libero players
+      for (const slot of courtSlots) {
+        if (slot.playerId) continue;
+        const remaining = activeRoster.find((p) => !usedIds.has(p.id));
+        if (!remaining) break;
+        usedIds.add(remaining.id);
+        slot.playerId = remaining.id;
+        slot.positionName = this.resolveVolleyballPositionForPlayer(remaining.id, slot.positionName);
+        filledCount++;
+      }
+
+      return next;
+    });
+
+    if (filledCount > 0) {
+      this.toastMessage.set(`Auto-filled ${filledCount} spot${filledCount === 1 ? '' : 's'} into standard 5-1 rotation.`);
+    } else {
+      this.toastMessage.set('All spots are already filled or no additional players available.');
+    }
+  }
+
   protected isCreatingDossier = signal(false);
 
   protected async createOpponentDossier(): Promise<void> {
@@ -490,7 +718,16 @@ export class LineupEditor implements OnInit, OnDestroy {
   }
 
   constructor() {
-    addIcons({ settingsOutline, refreshOutline, shieldOutline, warningOutline, trashOutline });
+    addIcons({
+      settingsOutline,
+      refreshOutline,
+      shieldOutline,
+      warningOutline,
+      trashOutline,
+      sparklesOutline,
+      closeOutline,
+      swapHorizontalOutline,
+    });
     // Load data whenever teamId or eventId changes
     effect(() => {
       const tId = this._teamId();
@@ -723,6 +960,17 @@ export class LineupEditor implements OnInit, OnDestroy {
     return this.players().filter((p) => !otherAssignedIds.has(p.id) && !absent.has(p.id) && (p.isActive !== false || p.id === currentSlotPlayerId));
   }
 
+  protected updateSlotBySlotIndex(
+    slotIndex: number,
+    field: keyof LineupSlot,
+    value: any
+  ): void {
+    const idx = this.slots().findIndex((s) => s.slotIndex === slotIndex);
+    if (idx !== -1) {
+      this.updateSlot(idx, field, value);
+    }
+  }
+
   protected updateSlot(
     index: number,
     field: keyof LineupSlot,
@@ -731,7 +979,11 @@ export class LineupEditor implements OnInit, OnDestroy {
     this.slots.update((current) => {
       const next = [...current];
       next[index] = { ...next[index], [field]: value };
-      
+
+      if (field === 'playerId' && value && this.sportName() === 'Volleyball' && next[index].slotIndex !== 99) {
+        next[index].positionName = this.resolveVolleyballPositionForPlayer(value, next[index].positionName);
+      }
+
       if (field === 'positionName' && this.sportName() === 'Soccer') {
         const pos = value as string;
         const currentSlotIndex = next[index].slotIndex;
@@ -758,7 +1010,7 @@ export class LineupEditor implements OnInit, OnDestroy {
           }
         }
       }
-      
+
       return next;
     });
   }
@@ -792,11 +1044,29 @@ export class LineupEditor implements OnInit, OnDestroy {
     const slotBIndex = slots.findIndex(s => s.playerId === player.id);
 
     if (slotAIndex !== -1 && slotBIndex !== -1) {
-      const slotAId = slots[slotAIndex].playerId;
-      const slotBId = slots[slotBIndex].playerId;
+      if (this.sportName() === 'Volleyball') {
+        // In Volleyball, a player's role/position travels WITH the player across zones
+        this.slots.update((prev) => {
+          const next = prev.map((s) => ({ ...s }));
+          const slotA = next[slotAIndex];
+          const slotB = next[slotBIndex];
+          const tempPlayerId = slotA.playerId;
+          const tempPos = slotA.positionName;
+          slotA.playerId = slotB.playerId;
+          slotB.playerId = tempPlayerId;
+          if (slotA.slotIndex !== 99 && slotB.slotIndex !== 99) {
+            slotA.positionName = slotB.positionName;
+            slotB.positionName = tempPos;
+          }
+          return next;
+        });
+      } else {
+        const slotAId = slots[slotAIndex].playerId;
+        const slotBId = slots[slotBIndex].playerId;
 
-      this.updateSlot(slotAIndex, 'playerId', slotBId);
-      this.updateSlot(slotBIndex, 'playerId', slotAId);
+        this.updateSlot(slotAIndex, 'playerId', slotBId);
+        this.updateSlot(slotBIndex, 'playerId', slotAId);
+      }
     } else if (slotAIndex === -1 && slotBIndex !== -1) {
       // currentSelection is on the bench, clicked player is on the field
       this.updateSlot(slotBIndex, 'playerId', currentSelection);
@@ -815,34 +1085,45 @@ export class LineupEditor implements OnInit, OnDestroy {
     }
 
     const sportName = this.team()?.sport?.name;
+    const isVolleyball = sportName === 'Volleyball';
     const positionTypes = this.team()?.sport?.positionTypes || [];
     const newPositionName = getPositionFromSlot(targetSlotIndex, sportName, positionTypes);
 
     const ev = this.event();
-    const fieldCount = ev?.playersOnField || (sportName === 'Basketball' ? 5 : sportName === 'Volleyball' ? 6 : 11);
+    const fieldCount = ev?.playersOnField || (sportName === 'Basketball' ? 5 : isVolleyball ? 6 : 11);
 
     this.slots.update((prev) => {
       const next = prev.map((s) => ({ ...s }));
       const existingSlotIndex = next.findIndex((s) => s.playerId === playerId);
 
       if (existingSlotIndex !== -1) {
-        // Selected player is ALREADY on the pitch: moving to targetSlotIndex
+        // Selected player is ALREADY on the pitch/court: moving to targetSlotIndex
         const targetSlot = next.find((s) => s.slotIndex === targetSlotIndex);
         if (targetSlot) {
           if (targetSlot.playerId === null) {
+            const movedPos = next[existingSlotIndex].positionName;
             targetSlot.playerId = playerId;
-            targetSlot.positionName = newPositionName;
+            targetSlot.positionName = isVolleyball && targetSlotIndex !== 99
+              ? (movedPos || this.resolveVolleyballPositionForPlayer(playerId, targetSlot.positionName))
+              : newPositionName;
             next[existingSlotIndex].playerId = null;
           } else {
             // Swap players between the two starting slots
             const tempPlayerId = targetSlot.playerId;
+            const tempPos = targetSlot.positionName;
             targetSlot.playerId = playerId;
             next[existingSlotIndex].playerId = tempPlayerId;
+            if (isVolleyball && targetSlot.slotIndex !== 99 && next[existingSlotIndex].slotIndex !== 99) {
+              targetSlot.positionName = next[existingSlotIndex].positionName;
+              next[existingSlotIndex].positionName = tempPos;
+            }
           }
         } else {
           // No slot with targetSlotIndex exists yet. Reassign existing slot to targetSlotIndex and position.
           next[existingSlotIndex].slotIndex = targetSlotIndex;
-          next[existingSlotIndex].positionName = newPositionName;
+          if (!isVolleyball) {
+            next[existingSlotIndex].positionName = newPositionName;
+          }
         }
       } else {
         // Selected player is ON THE BENCH: adding to targetSlotIndex
@@ -857,7 +1138,9 @@ export class LineupEditor implements OnInit, OnDestroy {
             }
           }
           targetSlot.playerId = playerId;
-          targetSlot.positionName = newPositionName;
+          targetSlot.positionName = isVolleyball
+            ? (targetSlotIndex === 99 ? 'Libero' : this.resolveVolleyballPositionForPlayer(playerId, targetSlot.positionName))
+            : newPositionName;
         } else {
           if (targetSlotIndex !== 99) {
             const currentStartersCount = next.filter((s) => s.slotIndex !== 99 && !!s.playerId).length;
@@ -870,7 +1153,9 @@ export class LineupEditor implements OnInit, OnDestroy {
           const emptySlot = next.find((s) => s.playerId === null && s.slotIndex !== 99);
           if (emptySlot) {
             emptySlot.slotIndex = targetSlotIndex;
-            emptySlot.positionName = newPositionName;
+            emptySlot.positionName = isVolleyball
+              ? this.resolveVolleyballPositionForPlayer(playerId, emptySlot.positionName)
+              : newPositionName;
             emptySlot.playerId = playerId;
           } else {
             this.toastMessage.set(`All ${fieldCount} spots on the ${surface} are filled.`);
@@ -896,20 +1181,24 @@ export class LineupEditor implements OnInit, OnDestroy {
 
     const sportName = this.team()?.sport?.name;
     const positionTypes = this.team()?.sport?.positionTypes || [];
-    const posName = getPositionFromSlot(targetSlotIndex, sportName, positionTypes);
+    const slotLabel = sportName === 'Volleyball'
+      ? (targetSlotIndex === 99
+          ? 'Libero'
+          : `Zone ${this.getVolleyballZone(targetSlotIndex).zone} (${this.getVolleyballZone(targetSlotIndex).label})`)
+      : getPositionFromSlot(targetSlotIndex, sportName, positionTypes);
     const bench = this.benchPlayers();
 
     if (bench.length === 0) {
-      this.toastMessage.set(`No bench players available for ${posName}`);
+      this.toastMessage.set(`No bench players available for ${slotLabel}`);
       return;
     }
 
     const alert = await this.alertCtrl.create({
-      header: `Assign ${posName}`,
+      header: `Assign ${slotLabel}`,
       message: 'Choose a player from the bench:',
       buttons: [
         ...bench.map((p) => ({
-          text: `#${p.jerseyNumber ?? '?'} ${p.firstName} ${p.lastName}`,
+          text: this.formatPlayerOptionLabel(p),
           handler: () => {
             this.assignPlayerToSlot(p.id, targetSlotIndex);
             this.selectedSlotIndex.set(null);
@@ -930,7 +1219,9 @@ export class LineupEditor implements OnInit, OnDestroy {
   protected rotateStartingLineup(): void {
     this.slots.update((prev) => {
       const next = prev.map(s => ({ ...s }));
-      const courtSlots = next.filter((s) => s.slotIndex !== 99);
+      const courtSlots = next
+        .filter((s) => s.slotIndex !== 99)
+        .sort((a, b) => a.slotIndex - b.slotIndex);
       if (courtSlots.length !== 6) return prev;
 
       const tempPlayers = courtSlots.map((s) => s.playerId);
