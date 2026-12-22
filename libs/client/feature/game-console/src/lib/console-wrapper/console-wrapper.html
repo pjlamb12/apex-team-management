@@ -612,6 +612,7 @@
             [stagedInIds]="stagedInIds()"
             [selectedPlayerId]="selectedPlayerId()"
             [selectedActivePlayer]="(stateService.sportName() === 'Basketball' || stateService.sportName() === 'Volleyball') ? null : selectedActivePlayer()"
+            [sportName]="stateService.sportName()"
             [ejectedPlayerIds]="stateService.ejectedPlayerIds()"
             [liberoDesignation]="stateService.liberoDesignation()"
             (playerSelected)="handlePlayerSelection($event)"

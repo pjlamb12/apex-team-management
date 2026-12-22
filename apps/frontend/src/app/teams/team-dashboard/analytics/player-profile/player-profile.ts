@@ -250,6 +250,7 @@ export class PlayerProfileAnalyticsComponent implements OnInit {
         teamId: this.teamId,
         playerId: this.playerId,
         seasonId: this.seasonId,
+        sportName: this.sportName(),
         goal,
       },
     });

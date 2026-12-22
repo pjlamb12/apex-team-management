@@ -1,4 +1,4 @@
-import { Component, inject, signal, effect, Input } from '@angular/core';
+import { Component, inject, signal, computed, effect, Input } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -27,8 +27,8 @@ import {
   trophyOutline,
   peopleOutline,
 } from 'ionicons/icons';
-import { SeasonsService, LeaguesService, PlayersService, SeasonChecklistService } from '@apex-team/client/data-access/team';
-import { Season, League, SeasonChecklistItem, SeasonChecklistValue } from '@apex-team/shared/util/models';
+import { SeasonsService, LeaguesService, PlayersService, SeasonChecklistService, TeamService } from '@apex-team/client/data-access/team';
+import { Season, League, SeasonChecklistItem, SeasonChecklistValue, formatPlayerFullName } from '@apex-team/shared/util/models';
 import { LeagueModal } from '../../events/schedule/league-modal/league-modal';
 import { MergePlayerModal } from '../../merge-player-modal/merge-player-modal';
 
@@ -76,10 +76,13 @@ export class SeasonsList {
   private readonly leaguesService = inject(LeaguesService);
   private readonly playersService = inject(PlayersService);
   private readonly checklistService = inject(SeasonChecklistService);
+  private readonly teamService = inject(TeamService);
   protected readonly alertCtrl = inject(AlertController);
   protected readonly modalCtrl = inject(ModalController);
 
   protected seasons = signal<SeasonWithLeagues[]>([]);
+  protected sportName = signal<string>('');
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
   protected isLoading = signal(false);
   protected errorMessage = signal<string | null>(null);
 
@@ -95,20 +98,34 @@ export class SeasonsList {
       peopleOutline,
     });
 
-    // Load seasons whenever teamId changes
+    // Load seasons whenever teamId or seasonsVersion changes
     effect(() => {
       const id = this._teamId();
+      this.seasonsService.seasonsVersion();
       if (id) {
         void this.loadSeasons(id);
       }
     });
   }
 
+  ionViewWillEnter(): void {
+    const id = this._teamId();
+    if (id) {
+      void this.loadSeasons(id);
+    }
+  }
+
   protected async loadSeasons(teamId: string): Promise<void> {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     try {
-      const data = await firstValueFrom(this.seasonsService.findAllForTeam(teamId));
+      const [data, team] = await Promise.all([
+        firstValueFrom(this.seasonsService.findAllForTeam(teamId)),
+        this.teamService.getTeam(teamId).catch(() => null),
+      ]);
+      if (team?.sport?.name) {
+        this.sportName.set(team.sport.name);
+      }
       
       const seasonsWithLeagues: SeasonWithLeagues[] = await Promise.all(
         data.map(async (season) => {
@@ -196,6 +213,7 @@ export class SeasonsList {
     const modal = await this.modalCtrl.create({
       component: LeagueModal,
       componentProps: {
+        season,
         teamId: this.teamId,
       },
     });
@@ -218,6 +236,7 @@ export class SeasonsList {
       component: LeagueModal,
       componentProps: {
         league,
+        season,
         teamId: this.teamId,
       },
     });
@@ -353,7 +372,7 @@ export class SeasonsList {
       ]);
 
       const guestListMsg = leagueGuests.length > 0
-        ? 'Current guest players in this competition:\n' + leagueGuests.map(g => `#${g.jerseyNumber ?? '?'} ${g.firstName} ${g.lastName}`).join('\n')
+        ? 'Current guest players in this competition:\n' + leagueGuests.map(g => `#${g.jerseyNumber ?? '?'} ${formatPlayerFullName(g)}`).join('\n')
         : 'No guest players assigned to this competition yet.';
 
       const buttons: any[] = [
@@ -372,10 +391,10 @@ export class SeasonsList {
       buttons.push({
         text: 'Add Guest',
         handler: (data: any) => {
-          if (!data?.firstName || !data?.lastName || !data?.jerseyNumber) {
+          if (!data?.firstName?.trim() || !data?.jerseyNumber) {
             return false;
           }
-          void this.addGuestPlayerToLeague(tId, league.id, data.firstName, data.lastName, +data.jerseyNumber);
+          void this.addGuestPlayerToLeague(tId, league.id, data.firstName.trim(), (data.lastName || '').trim(), +data.jerseyNumber);
           return true;
         },
       });
@@ -385,7 +404,7 @@ export class SeasonsList {
         message: guestListMsg,
         inputs: [
           { name: 'firstName', type: 'text', placeholder: 'First Name' },
-          { name: 'lastName', type: 'text', placeholder: 'Last Name' },
+          { name: 'lastName', type: 'text', placeholder: 'Last Name (optional)' },
           { name: 'jerseyNumber', type: 'number', placeholder: 'Jersey #' },
         ],
         buttons,

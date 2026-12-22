@@ -7,6 +7,8 @@ export interface Season {
   endDate: string;     // ISO date string
   isActive: boolean;
   defaultPracticeLocation?: string | null;
+  defaultHomeColor?: string | null;
+  defaultAwayColor?: string | null;
 }
 
 export interface SeasonStats {

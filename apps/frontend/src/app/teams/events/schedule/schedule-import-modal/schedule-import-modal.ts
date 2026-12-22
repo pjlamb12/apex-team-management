@@ -251,9 +251,10 @@ Formatting Rules:
         throw new Error('JSON array is empty. No games found.');
       }
 
+      const selectedSeason = this.seasons.find((s) => s.id === this.selectedSeasonId());
       const defaultHomeVenue = this.selectedLeague()?.defaultHomeVenue;
-      const defaultHomeColor = this.selectedLeague()?.defaultHomeColor;
-      const defaultAwayColor = this.selectedLeague()?.defaultAwayColor;
+      const defaultHomeColor = this.selectedLeague()?.defaultHomeColor || selectedSeason?.defaultHomeColor;
+      const defaultAwayColor = this.selectedLeague()?.defaultAwayColor || selectedSeason?.defaultAwayColor;
 
       const validatedGames: EditableImportGame[] = items.map((item, idx) => {
         let isHome = true;
@@ -306,12 +307,13 @@ Formatting Rules:
     game.isHomeGame = !game.isHomeGame;
     // Optionally update default uniform color based on home/away toggle if not customized
     const league = this.selectedLeague();
-    if (league) {
-      if (game.isHomeGame && league.defaultHomeColor) {
-        game.uniformColor = league.defaultHomeColor;
-      } else if (!game.isHomeGame && league.defaultAwayColor) {
-        game.uniformColor = league.defaultAwayColor;
-      }
+    const selectedSeason = this.seasons.find((s) => s.id === this.selectedSeasonId());
+    const homeColor = league?.defaultHomeColor || selectedSeason?.defaultHomeColor;
+    const awayColor = league?.defaultAwayColor || selectedSeason?.defaultAwayColor;
+    if (game.isHomeGame && homeColor) {
+      game.uniformColor = homeColor;
+    } else if (!game.isHomeGame && awayColor) {
+      game.uniformColor = awayColor;
     }
   }
 

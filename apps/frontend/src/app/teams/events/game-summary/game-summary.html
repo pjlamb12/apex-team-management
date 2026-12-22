@@ -254,10 +254,10 @@
                 <ion-icon name="stats-chart-outline" class="text-blue-500 mt-1"></ion-icon>
                 <div>
                   <div class="font-bold text-ap-text">
-                    {{ sportName() === 'Volleyball' ? (g.periodCount || 3) + ' Sets' : (sportName() === 'Basketball' ? (g.periodCount || 4) + ' Quarters' : (g.periodCount || 2) + ' Periods') }}
+                    {{ sportName() === 'Volleyball' ? (g.bestOfSets || g.periodCount || 3) + ' Sets' : (sportName() === 'Basketball' ? (g.periodCount || 4) + ' Quarters' : (g.periodCount || 2) + ' Periods') }}
                   </div>
                   <div class="text-xs text-ap-muted">
-                    {{ sportName() === 'Volleyball' ? 'Best of ' + (g.periodCount || 3) : (g.periodLengthMinutes || (sportName() === 'Basketball' ? 10 : 45)) + 'm length' }}
+                    {{ sportName() === 'Volleyball' ? 'Best of ' + (g.bestOfSets || g.periodCount || 3) : (g.periodLengthMinutes || (sportName() === 'Basketball' ? 10 : 45)) + 'm length' }}
                   </div>
                 </div>
               </div>

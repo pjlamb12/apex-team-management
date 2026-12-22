@@ -75,7 +75,11 @@
           <div class="text-center px-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">H2H Record</span>
             <span class="text-xl font-bold text-ap-text">
-              {{ opp.headToHead.wins }}W - {{ opp.headToHead.draws }}D - {{ opp.headToHead.losses }}L
+              @if (isSoccer()) {
+                {{ opp.headToHead.wins }}W - {{ opp.headToHead.draws }}D - {{ opp.headToHead.losses }}L
+              } @else {
+                {{ opp.headToHead.wins }}W - {{ opp.headToHead.losses }}L
+              }
             </span>
           </div>
           <div class="h-8 w-px bg-ap-border"></div>
@@ -101,29 +105,39 @@
               Head-to-Head Analytics vs {{ opp.name }}
             </h2>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div class="grid grid-cols-2 gap-3 mb-4" [class.sm:grid-cols-4]="!isBasketball()" [class.sm:grid-cols-3]="isBasketball()">
               <div class="p-3 bg-ap-surface-raised rounded-lg border border-ap-border text-center">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">Total Games</span>
                 <span class="text-xl font-bold text-ap-text mt-0.5">{{ opp.headToHead.totalGames }}</span>
               </div>
 
               <div class="p-3 bg-ap-surface-raised rounded-lg border border-ap-border text-center">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">Goals Scored (GF)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">
+                  {{ isVolleyball() ? 'Sets Won' : isBasketball() ? 'Points For (PF)' : 'Goals Scored (GF)' }}
+                </span>
                 <span class="text-xl font-bold text-emerald-500 mt-0.5">{{ opp.headToHead.goalsFor }}</span>
                 <span class="text-[10px] text-ap-muted block">Avg {{ opp.headToHead.avgGoalsFor }}/gm</span>
               </div>
 
               <div class="p-3 bg-ap-surface-raised rounded-lg border border-ap-border text-center">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">Goals Conceded (GA)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">
+                  {{ isVolleyball() ? 'Sets Lost' : isBasketball() ? 'Points Against (PA)' : 'Goals Conceded (GA)' }}
+                </span>
                 <span class="text-xl font-bold text-rose-500 mt-0.5">{{ opp.headToHead.goalsAgainst }}</span>
                 <span class="text-[10px] text-ap-muted block">Avg {{ opp.headToHead.avgGoalsAgainst }}/gm</span>
               </div>
 
-              <div class="p-3 bg-ap-surface-raised rounded-lg border border-ap-border text-center">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">Clean Sheets</span>
-                <span class="text-xl font-bold text-blue-500 mt-0.5">{{ opp.headToHead.cleanSheets }}</span>
-                <span class="text-[10px] text-ap-muted block">Zero goals conceded</span>
-              </div>
+              @if (!isBasketball()) {
+                <div class="p-3 bg-ap-surface-raised rounded-lg border border-ap-border text-center">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-ap-muted block">
+                    {{ isVolleyball() ? 'Sweeps' : 'Clean Sheets' }}
+                  </span>
+                  <span class="text-xl font-bold text-blue-500 mt-0.5">{{ opp.headToHead.cleanSheets }}</span>
+                  <span class="text-[10px] text-ap-muted block">
+                    {{ isVolleyball() ? 'Zero sets lost' : 'Zero goals conceded' }}
+                  </span>
+                </div>
+              }
             </div>
 
             <!-- Home vs Away splits -->
@@ -131,7 +145,11 @@
               <div class="flex items-center justify-between p-2.5 bg-ap-surface-raised/50 rounded-lg border border-ap-border text-xs">
                 <span class="text-ap-muted font-medium">🏠 Home Match Record</span>
                 <span class="font-bold text-ap-text">
-                  {{ opp.headToHead.homeRecord.wins }}W - {{ opp.headToHead.homeRecord.draws }}D - {{ opp.headToHead.homeRecord.losses }}L
+                  @if (isSoccer()) {
+                    {{ opp.headToHead.homeRecord.wins }}W - {{ opp.headToHead.homeRecord.draws }}D - {{ opp.headToHead.homeRecord.losses }}L
+                  } @else {
+                    {{ opp.headToHead.homeRecord.wins }}W - {{ opp.headToHead.homeRecord.losses }}L
+                  }
                   ({{ opp.headToHead.homeRecord.total }} games)
                 </span>
               </div>
@@ -139,7 +157,11 @@
               <div class="flex items-center justify-between p-2.5 bg-ap-surface-raised/50 rounded-lg border border-ap-border text-xs">
                 <span class="text-ap-muted font-medium">✈️ Away Match Record</span>
                 <span class="font-bold text-ap-text">
-                  {{ opp.headToHead.awayRecord.wins }}W - {{ opp.headToHead.awayRecord.draws }}D - {{ opp.headToHead.awayRecord.losses }}L
+                  @if (isSoccer()) {
+                    {{ opp.headToHead.awayRecord.wins }}W - {{ opp.headToHead.awayRecord.draws }}D - {{ opp.headToHead.awayRecord.losses }}L
+                  } @else {
+                    {{ opp.headToHead.awayRecord.wins }}W - {{ opp.headToHead.awayRecord.losses }}L
+                  }
                   ({{ opp.headToHead.awayRecord.total }} games)
                 </span>
               </div>

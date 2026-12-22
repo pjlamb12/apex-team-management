@@ -15,6 +15,7 @@ import { PlayerAwardEntity } from '../../entities/player-award.entity';
 import { PlayingTimeService } from '../playing-time.service';
 import { PerformanceMetricsService, PlayerPerformanceMetrics } from '../performance-metrics.service';
 import { LlmExportOptionsDto, LlmPromptTemplate } from '../dto/llm-export-options.dto';
+import { formatPlayerFullName } from '@apex-team/shared/util/models';
 
 export interface LlmExportResult {
   prompt: string;
@@ -475,7 +476,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const uniqueHonorees = new Set(ctx.awards.map((a) => a.playerId)).size;
       lines.push(`- **Roster Recognition Coverage**: ${uniqueHonorees} of ${ctx.players.length} players recognized`);
       const countsByPlayer = ctx.awards.reduce((map, a) => {
-        const key = a.player ? `${a.player.firstName} ${a.player.lastName}`.trim() : 'Player';
+        const key = a.player ? formatPlayerFullName(a.player) || 'Player' : 'Player';
         map.set(key, (map.get(key) || 0) + 1);
         return map;
       }, new Map<string, number>());
@@ -495,13 +496,14 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const num = p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber}` : '-';
       const pos = p.preferredPosition || 'Unspecified';
       const status = p.isGuest ? 'Guest (Tournament Only)' : p.isActive === false ? 'Stepped Away' : 'Active';
-      lines.push(`| ${num} | ${p.firstName} ${p.lastName} | ${pos} | ${status} |`);
+      lines.push(`| ${num} | ${formatPlayerFullName(p)} | ${pos} | ${status} |`);
     }
 
     return lines.join('\n');
   }
 
   private renderMatchLogs(ctx: {
+    team?: TeamEntity;
     games: EventEntity[];
     gameEvents: GameEventEntity[];
     players: PlayerEntity[];
@@ -509,6 +511,10 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
     awards: PlayerAwardEntity[];
   }): string {
     const lines: string[] = [];
+    const sportName = ctx.team?.sport?.name || 'Soccer';
+    const isVolleyball = sportName === 'Volleyball';
+    const isBasketball = sportName === 'Basketball';
+    const scoreLabel = isVolleyball ? 'Sets' : isBasketball ? 'Points' : 'Goals';
     lines.push(`## Match Logs & Event Timelines`);
 
     // Sort chronological (oldest to newest) for storytelling
@@ -534,8 +540,12 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       else totalDraws++;
     });
 
+    const recordStr =
+      isVolleyball || isBasketball
+        ? `${totalWins}W - ${totalLosses}L`
+        : `${totalWins}W - ${totalLosses}L - ${totalDraws}D`;
     lines.push(
-      `**Overall Record in Sample**: ${totalWins}W - ${totalLosses}L - ${totalDraws}D | Goals: ${totalGoalsFor} For, ${totalGoalsAgainst} Against (Diff: ${totalGoalsFor - totalGoalsAgainst >= 0 ? '+' : ''}${totalGoalsFor - totalGoalsAgainst})\n`,
+      `**Overall Record in Sample**: ${recordStr} | ${scoreLabel}: ${totalGoalsFor} For, ${totalGoalsAgainst} Against (Diff: ${totalGoalsFor - totalGoalsAgainst >= 0 ? '+' : ''}${totalGoalsFor - totalGoalsAgainst})\n`,
     );
 
     sortedGames.forEach((game, idx) => {
@@ -578,7 +588,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const gameAwards = ctx.awards.filter((a) => a.eventId === game.id);
       if (gameAwards.length > 0) {
         lines.push(
-          `- **Match Honors Awarded**: ${gameAwards.map((a) => `${a.player ? `${a.player.firstName} ${a.player.lastName}` : 'Player'} — "${a.title}"${a.notes ? ` ("${a.notes}")` : ''}`).join(', ')}`,
+          `- **Match Honors Awarded**: ${gameAwards.map((a) => `${a.player ? formatPlayerFullName(a.player) || 'Player' : 'Player'} — "${a.title}"${a.notes ? ` ("${a.notes}")` : ''}`).join(', ')}`,
         );
       }
 
@@ -592,10 +602,10 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
           const player = ctx.allTeamPlayers.find((p) => p.id === (payload.scorerId || payload.playerId));
           const assistor = payload.assistorId ? ctx.allTeamPlayers.find((p) => p.id === payload.assistorId) : null;
           const playerName = player
-            ? `${player.firstName} ${player.lastName}${player.isGuest ? ' (Guest)' : ''}`
+            ? `${formatPlayerFullName(player)}${player.isGuest ? ' (Guest)' : ''}`
             : 'Player';
           const assistName = assistor
-            ? ` (Assist: ${assistor.firstName} ${assistor.lastName}${assistor.isGuest ? ' - Guest' : ''})`
+            ? ` (Assist: ${formatPlayerFullName(assistor)}${assistor.isGuest ? ' - Guest' : ''})`
             : '';
 
           if (ge.eventType === 'GOAL') {
@@ -668,7 +678,38 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
     team?: TeamEntity;
   }): string {
     const lines: string[] = [];
-    const isBasketball = ctx.team?.sport?.name === 'Basketball';
+    const sportName = ctx.team?.sport?.name || 'Soccer';
+    const isBasketball = sportName === 'Basketball';
+    const isVolleyball = sportName === 'Volleyball';
+
+    if (isVolleyball) {
+      lines.push(`## Player Match Performance Summary`);
+      lines.push(`| Player | Games | Kills | Hitting % | Aces | Srv Err | Digs | Blocks | Pass Avg |`);
+      lines.push(`| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |`);
+
+      for (const p of ctx.players) {
+        const metric = ctx.playerMetrics.find((m) => m.playerId === p.id);
+        const kills = metric?.kills || 0;
+        const hits = metric?.hits || 0;
+        const hitErr = metric?.hittingErrors || 0;
+        const hitPct = hits > 0 ? ((kills - hitErr) / hits).toFixed(3) : '.000';
+        const aces = metric?.aces || 0;
+        const srvErr = metric?.serviceErrors || 0;
+        const digs = metric?.digs || 0;
+        const blocks = metric?.blocks || 0;
+        const passAvg =
+          metric?.passCount && metric.passCount > 0
+            ? ((metric.passScoreSum || 0) / metric.passCount).toFixed(2)
+            : '-';
+        const games = metric?.gamesPlayed || 0;
+
+        lines.push(
+          `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${games} | ${kills} | ${hitPct} | ${aces} | ${srvErr} | ${digs} | ${blocks} | ${passAvg} |`,
+        );
+      }
+
+      return lines.join('\n');
+    }
 
     if (isBasketball) {
       lines.push(`## Player Playing Time & Positional Distribution`);
@@ -696,7 +737,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
         const games = metric?.gamesPlayed || 0;
 
         lines.push(
-          `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${pgPct}% | ${sgPct}% | ${sfPct}% | ${pfPct}% | ${cPct}% | ${pts} | ${reb} | ${ast} | ${stl} | ${blk} | ${games} |`,
+          `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${pgPct}% | ${sgPct}% | ${sfPct}% | ${pfPct}% | ${cPct}% | ${pts} | ${reb} | ${ast} | ${stl} | ${blk} | ${games} |`,
         );
       }
 
@@ -724,7 +765,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const games = metric?.gamesPlayed || 0;
 
       lines.push(
-        `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${gkPct}% | ${defPct}% | ${midPct}% | ${fwdPct}% | ${goals} | ${assists} | ${games} |`,
+        `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalMin}m | ${gkPct}% | ${defPct}% | ${midPct}% | ${fwdPct}% | ${goals} | ${assists} | ${games} |`,
       );
     }
 
@@ -833,7 +874,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
       const pct = totalEvents > 0 ? Math.round((totalAtt / totalEvents) * 100) : 100;
 
       lines.push(
-        `| ${p.firstName} ${p.lastName}${p.isGuest ? ' (Guest)' : ''} | ${totalEvents} | ${pracAtt}/${ctx.practices.length} | ${gameAtt}/${ctx.games.length} | ${pct}% |`,
+        `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${totalEvents} | ${pracAtt}/${ctx.practices.length} | ${gameAtt}/${ctx.games.length} | ${pct}% |`,
       );
     }
 
@@ -841,6 +882,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
   }
 
   private renderPlayerDossiers(ctx: {
+    team?: TeamEntity;
     players: PlayerEntity[];
     options: LlmExportOptionsDto;
     playtimeMap: Record<string, any>;
@@ -853,6 +895,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
     const lines: string[] = [];
     lines.push(`## Individual Player Development Profiles`);
 
+    const sportName = ctx.team?.sport?.name || 'Soccer';
     const targetPlayers = ctx.options.playerId
       ? ctx.players.filter((p) => p.id === ctx.options.playerId)
       : ctx.players;
@@ -867,13 +910,34 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
           .map(([pos, sec]) => `${pos}: ${Math.round((sec as number) / 60)}m`)
           .join(', ') || 'No positional time logged';
 
-      lines.push(`### Player Dossier: ${p.firstName} ${p.lastName} (#${p.jerseyNumber || 'N/A'}${p.isGuest ? ' - Guest Player' : ''})`);
+      lines.push(`### Player Dossier: ${formatPlayerFullName(p)} (#${p.jerseyNumber || 'N/A'}${p.isGuest ? ' - Guest Player' : ''})`);
       lines.push(`- **Preferred Position**: ${p.preferredPosition || 'Flexible / Unspecified'}`);
-      lines.push(`- **Total Minutes Played**: ${totalMin} min across ${metric?.gamesPlayed || 0} games`);
-      lines.push(`- **Positions Played**: ${posBreakdown}`);
-      lines.push(
-        `- **Match Stats**: ${metric?.goals || 0} Goals, ${metric?.assists || 0} Assists, ${metric?.blockedShots || 0} Blocked Shots, ${metric?.yellowCards || 0} Yellow Cards`,
-      );
+      if (sportName === 'Volleyball') {
+        const kills = metric?.kills || 0;
+        const hits = metric?.hits || 0;
+        const hitErr = metric?.hittingErrors || 0;
+        const hitPct = hits > 0 ? ((kills - hitErr) / hits).toFixed(3) : '.000';
+        const passAvg =
+          metric?.passCount && metric.passCount > 0
+            ? ((metric.passScoreSum || 0) / metric.passCount).toFixed(2)
+            : '-';
+        lines.push(`- **Matches Played**: ${metric?.gamesPlayed || 0}`);
+        lines.push(
+          `- **Match Stats**: ${kills} Kills (${hitPct} hitting %), ${metric?.aces || 0} Aces, ${metric?.digs || 0} Digs, ${metric?.blocks || 0} Blocks, ${passAvg} Pass Avg`,
+        );
+      } else if (sportName === 'Basketball') {
+        lines.push(`- **Total Minutes Played**: ${totalMin} min across ${metric?.gamesPlayed || 0} games`);
+        lines.push(`- **Positions Played**: ${posBreakdown}`);
+        lines.push(
+          `- **Match Stats**: ${metric?.points || 0} PTS, ${metric?.reboundsTotal || 0} REB, ${metric?.assists || 0} AST, ${metric?.steals || 0} STL, ${metric?.blocks || 0} BLK`,
+        );
+      } else {
+        lines.push(`- **Total Minutes Played**: ${totalMin} min across ${metric?.gamesPlayed || 0} games`);
+        lines.push(`- **Positions Played**: ${posBreakdown}`);
+        lines.push(
+          `- **Match Stats**: ${metric?.goals || 0} Goals, ${metric?.assists || 0} Assists, ${metric?.blockedShots || 0} Blocked Shots, ${metric?.yellowCards || 0} Yellow Cards`,
+        );
+      }
 
       const pAwards = ctx.awards.filter((a) => a.playerId === p.id);
       if (pAwards.length > 0) {
@@ -891,6 +955,6 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
     return `## Response Format Guidelines
 - Respond in clear, professional Markdown format with bold headings and structured bullet points.
 - Ground all recommendations directly in the provided match data, coach notes, and drill ratings above.
-- Be concise, tactical, and immediately applicable on the training pitch or matchday.`;
+- Be concise, tactical, and immediately applicable in practice or on game day.`;
   }
 }

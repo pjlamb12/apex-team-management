@@ -1,4 +1,4 @@
-import { Component, inject, signal, effect, Input } from '@angular/core';
+import { Component, inject, signal, computed, effect, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +35,7 @@ import {
   closeCircleOutline,
   alertCircleOutline,
 } from 'ionicons/icons';
-import { OpponentsService } from '@apex-team/client/data-access/team';
+import { OpponentsService, TeamService } from '@apex-team/client/data-access/team';
 import {
   OpponentWithStats,
   DangerPlayer,
@@ -87,10 +87,15 @@ export class OpponentDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly opponentsService = inject(OpponentsService);
+  private readonly teamService = inject(TeamService, { optional: true });
   private readonly modalCtrl = inject(ModalController);
   private readonly alertCtrl = inject(AlertController);
 
   protected opponent = signal<OpponentWithStats | null>(null);
+  protected sportName = signal<string>('Soccer');
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
+  protected isBasketball = computed(() => this.sportName() === 'Basketball');
+  protected isSoccer = computed(() => !this.isVolleyball() && !this.isBasketball());
   protected isLoading = signal(true);
   protected errorMessage = signal<string | null>(null);
 
@@ -121,6 +126,14 @@ export class OpponentDetail {
     effect(() => {
       const tid = this.teamId;
       const oid = this.oppId;
+      if (tid && this.teamService) {
+        void this.teamService
+          .getTeam(tid)
+          .then((t) => {
+            if (t?.sport?.name) this.sportName.set(t.sport.name);
+          })
+          .catch(() => undefined);
+      }
       if (tid && oid) {
         void this.loadOpponent(tid, oid);
       }

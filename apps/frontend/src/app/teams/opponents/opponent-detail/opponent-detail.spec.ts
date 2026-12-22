@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { OpponentDetail } from './opponent-detail';
-import { OpponentsService } from '@apex-team/client/data-access/team';
+import { OpponentsService, TeamService } from '@apex-team/client/data-access/team';
 import { ModalController, AlertController } from '@ionic/angular/standalone';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { OpponentWithStats } from '@apex-team/shared/util/models';
@@ -113,6 +113,12 @@ describe('OpponentDetail', () => {
       providers: [
         provideRouter([]),
         { provide: OpponentsService, useValue: mockOpponentsService },
+        {
+          provide: TeamService,
+          useValue: {
+            getTeam: vi.fn().mockResolvedValue({ id: 'team-123', sport: { name: 'Soccer' } }),
+          },
+        },
         { provide: ModalController, useValue: mockModalCtrl },
         { provide: AlertController, useValue: mockAlertCtrl },
         {
@@ -168,5 +174,16 @@ describe('OpponentDetail', () => {
   it('should open add dangerous player modal', async () => {
     await (component as any).openAddDangerPlayerModal();
     expect(mockModalCtrl.create).toHaveBeenCalled();
+  });
+
+  it('should render volleyball stat labels instead of soccer labels for Volleyball teams', () => {
+    (component as any).sportName.set('Volleyball');
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Sets Won');
+    expect(text).toContain('Sets Lost');
+    expect(text).toContain('Sweeps');
+    expect(text).not.toContain('Goals Scored');
+    expect(text).not.toContain('Clean Sheets');
   });
 });

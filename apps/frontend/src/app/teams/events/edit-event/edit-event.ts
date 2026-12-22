@@ -33,7 +33,7 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline, trashOutline } from 'ionicons/icons';
 import { ControlErrorsDisplayComponent } from 'ngx-reactive-forms-utils';
-import { EventsService, EventEntity, LocationService, LocationEntity, LeaguesService, OpponentsService } from '@apex-team/client/data-access/team';
+import { EventsService, EventEntity, LocationService, LocationEntity, LeaguesService, OpponentsService, TeamService } from '@apex-team/client/data-access/team';
 import { LocationModal } from '@apex-team/client/ui/location-modal';
 import { League, OpponentWithStats } from '@apex-team/shared/util/models';
 import { CommonModule } from '@angular/common';
@@ -96,6 +96,7 @@ export class EditEvent {
   private readonly locationService = inject(LocationService);
   private readonly leaguesService = inject(LeaguesService);
   private readonly opponentsService = inject(OpponentsService);
+  private readonly teamService = inject(TeamService);
   private readonly modalCtrl = inject(ModalController);
   private readonly alertCtrl = inject(AlertController);
   protected readonly fb = inject(FormBuilder);
@@ -104,6 +105,11 @@ export class EditEvent {
   protected locations = signal<LocationEntity[]>([]);
   protected leagues = signal<League[]>([]);
   protected opponents = signal<OpponentWithStats[]>([]);
+  protected sportName = signal<string>('');
+  protected teamLoaded = signal(false);
+  protected isVolleyball = computed(() => this.sportName() === 'Volleyball');
+  protected isBasketball = computed(() => this.sportName() === 'Basketball');
+  protected isIndoor = computed(() => this.isVolleyball() || this.isBasketball());
   protected isLoading = signal(false);
   protected isSaving = signal(false);
   protected errorMessage = signal<string | null>(null);
@@ -125,6 +131,12 @@ export class EditEvent {
     periodCount: [null as number | null, [Validators.min(1)]],
     periodLengthMinutes: [null as number | null, [Validators.min(1)]],
     playersOnField: [null as number | null, [Validators.min(1)]],
+    bestOfSets: [5 as number | null, [Validators.min(1)]],
+    setScoreGoal: [25 as number | null, [Validators.min(1)]],
+    winByTwo: [true as boolean | null],
+    pointCap: [null as number | null, [Validators.min(1)]],
+    decidingSetScoreGoal: [15 as number | null, [Validators.min(1)]],
+    decidingSetPointCap: [null as number | null, [Validators.min(1)]],
   });
 
   constructor() {
@@ -134,6 +146,7 @@ export class EditEvent {
       const tId = this.teamId();
       const eId = this.eventIdSignal();
       if (tId && eId) {
+        void this.loadTeam(tId);
         void this.loadEvent(tId, eId);
         void this.loadLocations(tId);
         void this.loadOpponents(tId);
@@ -147,6 +160,17 @@ export class EditEvent {
         void this.loadLeagues(event.seasonId);
       }
     });
+  }
+
+  private async loadTeam(teamId: string): Promise<void> {
+    try {
+      const team = await this.teamService.getTeam(teamId);
+      this.sportName.set(team?.sport?.name || '');
+    } catch {
+      // ignore
+    } finally {
+      this.teamLoaded.set(true);
+    }
   }
 
   protected async loadLocations(teamId: string): Promise<void> {
@@ -268,6 +292,15 @@ export class EditEvent {
         periodCount: data.periodCount ?? null,
         periodLengthMinutes: data.periodLengthMinutes ?? null,
         playersOnField: data.playersOnField ?? null,
+        bestOfSets: data.bestOfSets ?? data.league?.bestOfSets ?? data.periodCount ?? 5,
+        setScoreGoal: data.setScoreGoal ?? data.league?.setScoreGoal ?? 25,
+        winByTwo: data.winByTwo ?? data.league?.winByTwo ?? true,
+        pointCap: data.pointCap !== undefined && data.pointCap !== null ? data.pointCap : (data.league?.pointCap ?? null),
+        decidingSetScoreGoal: data.decidingSetScoreGoal ?? data.league?.decidingSetScoreGoal ?? 15,
+        decidingSetPointCap:
+          data.decidingSetPointCap !== undefined && data.decidingSetPointCap !== null
+            ? data.decidingSetPointCap
+            : (data.league?.decidingSetPointCap ?? null),
       });
       
       if (data.type === 'practice') {
@@ -331,7 +364,8 @@ export class EditEvent {
       const { 
         opponent, opponentId, leagueId, scheduledAt, locationId, locationName, uniformColor, status,
         isHomeGame, durationMinutes, notes, goalsFor, goalsAgainst, 
-        periodCount, periodLengthMinutes, playersOnField 
+        periodCount, periodLengthMinutes, playersOnField,
+        bestOfSets, setScoreGoal, winByTwo, pointCap, decidingSetScoreGoal, decidingSetPointCap
       } = this.form.getRawValue();
 
       const matchedOpp = this.opponents().find(
@@ -353,9 +387,25 @@ export class EditEvent {
           notes: notes || undefined,
           goalsFor: goalsFor,
           goalsAgainst: goalsAgainst,
-          periodCount: periodCount ? Number(periodCount) : undefined,
-          periodLengthMinutes: periodLengthMinutes ? Number(periodLengthMinutes) : undefined,
-          playersOnField: playersOnField ? Number(playersOnField) : undefined,
+          periodCount: this.isVolleyball()
+            ? (bestOfSets ? Number(bestOfSets) : undefined)
+            : (periodCount ? Number(periodCount) : undefined),
+          periodLengthMinutes: this.isVolleyball()
+            ? undefined
+            : (periodLengthMinutes ? Number(periodLengthMinutes) : undefined),
+          playersOnField: this.isVolleyball()
+            ? 6
+            : (playersOnField ? Number(playersOnField) : undefined),
+          ...(this.isVolleyball()
+            ? {
+                bestOfSets: bestOfSets ? Number(bestOfSets) : 5,
+                setScoreGoal: setScoreGoal ? Number(setScoreGoal) : 25,
+                winByTwo: winByTwo ?? true,
+                pointCap: pointCap ? Number(pointCap) : null,
+                decidingSetScoreGoal: decidingSetScoreGoal ? Number(decidingSetScoreGoal) : 15,
+                decidingSetPointCap: decidingSetPointCap ? Number(decidingSetPointCap) : null,
+              }
+            : {}),
         })
       );
       // Navigate back to schedule

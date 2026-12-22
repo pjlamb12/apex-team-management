@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { LiveGameStateService, RotationConfig } from '../live-game-state.service';
-import { StagedSub } from '@apex-team/shared/util/models';
+import { StagedSub, parsePreferredPositions } from '@apex-team/shared/util/models';
 import { PlaytimeService } from './playtime.service';
 import { LiveClockService } from '../live-clock.service';
 
@@ -61,34 +61,31 @@ export class RotationService {
 
   private generatePositionSuggestions(active: any[], bench: any[]): StagedSub[] {
     const suggestions: StagedSub[] = [];
-    
-    // Group active by position
-    const activeByPos = new Map<string, any[]>();
-    active.forEach(p => {
-      const pos = p.preferredPosition || 'Unknown';
-      if (!activeByPos.has(pos)) activeByPos.set(pos, []);
-      activeByPos.get(pos)!.push(p);
-    });
+    const usedBenchIds = new Set<string>();
 
-    // Group bench by position
-    const benchByPos = new Map<string, any[]>();
-    bench.forEach(p => {
-      const pos = p.preferredPosition || 'Unknown';
-      if (!benchByPos.has(pos)) benchByPos.set(pos, []);
-      benchByPos.get(pos)!.push(p);
-    });
+    for (const activePlayer of active) {
+      const activePositions = parsePreferredPositions(activePlayer.preferredPosition);
+      const activeTargets = activePositions.length > 0 ? activePositions : ['Unknown'];
 
-    // Match within positions
-    activeByPos.forEach((players, pos) => {
-      const benchForPos = benchByPos.get(pos) || [];
-      const count = Math.min(players.length, benchForPos.length);
-      for (let i = 0; i < count; i++) {
+      const matchingBench = bench.find((benchPlayer) => {
+        if (usedBenchIds.has(benchPlayer.id)) {
+          return false;
+        }
+        const benchPositions = parsePreferredPositions(benchPlayer.preferredPosition);
+        const benchTargets = benchPositions.length > 0 ? benchPositions : ['Unknown'];
+        return activeTargets.some((ap) =>
+          benchTargets.some((bp) => bp.toLowerCase() === ap.toLowerCase())
+        );
+      });
+
+      if (matchingBench) {
+        usedBenchIds.add(matchingBench.id);
         suggestions.push({
-          inPlayerId: benchForPos[i].id,
-          outPlayerId: players[i].id,
+          inPlayerId: matchingBench.id,
+          outPlayerId: activePlayer.id,
         });
       }
-    });
+    }
 
     return suggestions;
   }

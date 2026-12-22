@@ -7,7 +7,7 @@ import {
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeCircleOutline, trashOutline, addOutline, footballOutline, shieldOutline, arrowBackOutline } from 'ionicons/icons';
 import { LiveGameStateService } from '../live-game-state.service';
-import { Player } from '@apex-team/shared/util/models';
+import { Player, hasPreferredPosition, formatPlayerFullName } from '@apex-team/shared/util/models';
 import { EventsService } from '@apex-team/client/data-access/team';
 
 @Component({
@@ -39,7 +39,7 @@ export class ShootoutScorecardComponent {
   // Roster players who are goalkeepers, or fallback to all players if none
   protected goalkeepers = computed(() => {
     const gkList = this.stateService.initialLineup()
-      .filter(e => e.player.preferredPosition === 'Goalkeeper' || e.slotIndex === 0)
+      .filter(e => hasPreferredPosition(e.player.preferredPosition, 'Goalkeeper') || e.slotIndex === 0)
       .map(e => e.player);
     return gkList.length > 0 ? gkList : this.players();
   });
@@ -90,12 +90,12 @@ export class ShootoutScorecardComponent {
 
   protected getPlayerName(playerId: string): string {
     const p = this.players().find(pl => pl.id === playerId);
-    return p ? `${p.firstName} ${p.lastName}` : 'Unknown Player';
+    return p ? formatPlayerFullName(p) : 'Unknown Player';
   }
 
   protected getGoalkeeperName(playerId: string): string {
     const p = this.goalkeepers().find(pl => pl.id === playerId);
-    return p ? `${p.firstName} ${p.lastName}` : 'Unknown Keeper';
+    return p ? formatPlayerFullName(p) : 'Unknown Keeper';
   }
 
   protected addRound(): void {

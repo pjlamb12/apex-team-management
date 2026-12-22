@@ -26,18 +26,15 @@
       }
     </div>
 
-    <div class="field-group" [class.invalid]="form.get('lastName')?.invalid && form.get('lastName')?.touched">
-      <label class="field-label">Last Name *</label>
+    <div class="field-group">
+      <label class="field-label">Last Name</label>
       <ion-item>
         <ion-input
           formControlName="lastName"
           type="text"
-          placeholder="Enter last name"
+          placeholder="Enter last name (optional)"
         ></ion-input>
       </ion-item>
-      @if (form.get('lastName')?.invalid && form.get('lastName')?.touched) {
-        <p class="error-text">Last name is required.</p>
-      }
     </div>
 
     <div class="field-group" [class.invalid]="form.get('jerseyNumber')?.invalid && form.get('jerseyNumber')?.touched">
@@ -57,11 +54,14 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label">Preferred Position</label>
+      <label class="field-label">Preferred Positions</label>
       <ion-item>
-        <ion-select formControlName="preferredPosition" placeholder="Select Position">
-          <ion-select-option value="">No Position</ion-select-option>
-          @for (pos of positions; track pos) {
+        <ion-select
+          formControlName="preferredPosition"
+          placeholder="Select Positions"
+          [multiple]="true"
+        >
+          @for (pos of availablePositions; track pos) {
             <ion-select-option [value]="pos">{{ pos }}</ion-select-option>
           }
         </ion-select>

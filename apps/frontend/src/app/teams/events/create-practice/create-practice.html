@@ -69,12 +69,12 @@
           <ngx-control-errors-display class="block mt-3">
             <ion-item>
               <ion-input
-                label="Field/Venue Name"
+                [label]="isIndoor() ? 'Court / Gym Name' : 'Field / Venue Name'"
                 labelPlacement="floating"
                 type="text"
                 formControlName="locationName"
                 autocomplete="off"
-                placeholder="e.g. West Field, Pitch 3"
+                [placeholder]="isIndoor() ? 'e.g. Main Gym, Court 2' : 'e.g. West Field, Pitch 3'"
               />
             </ion-item>
           </ngx-control-errors-display>

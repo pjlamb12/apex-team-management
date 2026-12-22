@@ -27,7 +27,12 @@
                   }
                 </h2>
                 <p class="text-xs text-ap-muted m-0 mt-0.5">
-                  {{ season.startDate | date:'MMM d, yyyy' }} - {{ season.endDate | date:'MMM d, yyyy' }}
+                  {{ season.startDate | date:'MMM d, yyyy':'UTC' }} - {{ season.endDate | date:'MMM d, yyyy':'UTC' }}
+                  @if (season.defaultHomeColor || season.defaultAwayColor) {
+                    <span class="ml-2">
+                      • Jerseys: {{ season.defaultHomeColor || '—' }} / {{ season.defaultAwayColor || '—' }}
+                    </span>
+                  }
                 </p>
               </div>
             </div>
@@ -73,7 +78,18 @@
                             }
                           </h4>
                           <p class="text-[10px] uppercase font-semibold text-ap-muted tracking-wider m-0 mt-0.5">
-                            {{ league.type }} • Format: {{ league.playersOnField || 'N/A' }}v{{ league.playersOnField || 'N/A' }}
+                            @if (isVolleyball()) {
+                              {{ league.type }} • Best of {{ league.bestOfSets || 5 }} (To {{ league.setScoreGoal || 25 }})
+                            } @else {
+                              {{ league.type }} • Format: {{ league.playersOnField || 'N/A' }}v{{ league.playersOnField || 'N/A' }}
+                            }
+                            @if (league.startDate && league.endDate && league.startDate !== league.endDate) {
+                              • {{ league.startDate | date:'MMM d':'UTC' }} – {{ league.endDate | date:'MMM d, yyyy':'UTC' }}
+                            } @else if (league.startDate) {
+                              • {{ league.startDate | date:'MMM d, yyyy':'UTC' }}
+                            } @else if (league.endDate) {
+                              • Ends {{ league.endDate | date:'MMM d, yyyy':'UTC' }}
+                            }
                           </p>
                         </ion-label>
                         <ion-buttons slot="end">

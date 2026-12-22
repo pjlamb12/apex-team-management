@@ -14,6 +14,14 @@ export class CreateLeagueDto {
   @IsOptional()
   isActive?: boolean;
 
+  @IsString()
+  @IsOptional()
+  startDate?: string | null;
+
+  @IsString()
+  @IsOptional()
+  endDate?: string | null;
+
   @IsInt()
   @Min(1)
   @IsOptional()

@@ -82,6 +82,12 @@ export class EventsService {
     let defaultPlayersOnField: number | null = null;
     let defaultFoulLimit: number | null = null;
     let defaultBonusThreshold: number | null = null;
+    let defaultBestOfSets: number | null = null;
+    let defaultSetScoreGoal: number | null = null;
+    let defaultWinByTwo: boolean | null = null;
+    let defaultPointCap: number | null = null;
+    let defaultDecidingSetScoreGoal: number | null = null;
+    let defaultDecidingSetPointCap: number | null = null;
 
     if (dto.leagueId) {
       const league = await this.leagueRepo.findOne({ where: { id: dto.leagueId } });
@@ -91,6 +97,12 @@ export class EventsService {
         defaultPlayersOnField = league.playersOnField;
         defaultFoulLimit = league.foulLimit;
         defaultBonusThreshold = league.bonusThreshold;
+        defaultBestOfSets = league.bestOfSets;
+        defaultSetScoreGoal = league.setScoreGoal;
+        defaultWinByTwo = league.winByTwo;
+        defaultPointCap = league.pointCap;
+        defaultDecidingSetScoreGoal = league.decidingSetScoreGoal;
+        defaultDecidingSetPointCap = league.decidingSetPointCap;
       }
     } else {
       defaultPeriodCount = (activeSeason as any).periodCount ?? null;
@@ -106,6 +118,14 @@ export class EventsService {
       event.playersOnField = dto.playersOnField ?? defaultPlayersOnField;
       event.foulLimit = dto.foulLimit ?? defaultFoulLimit ?? 5;
       event.bonusThreshold = dto.bonusThreshold ?? defaultBonusThreshold ?? 5;
+      event.bestOfSets = dto.bestOfSets !== undefined ? dto.bestOfSets : defaultBestOfSets;
+      event.setScoreGoal = dto.setScoreGoal !== undefined ? dto.setScoreGoal : defaultSetScoreGoal;
+      event.winByTwo = dto.winByTwo !== undefined ? dto.winByTwo : defaultWinByTwo;
+      event.pointCap = dto.pointCap !== undefined ? dto.pointCap : defaultPointCap;
+      event.decidingSetScoreGoal =
+        dto.decidingSetScoreGoal !== undefined ? dto.decidingSetScoreGoal : defaultDecidingSetScoreGoal;
+      event.decidingSetPointCap =
+        dto.decidingSetPointCap !== undefined ? dto.decidingSetPointCap : defaultDecidingSetPointCap;
     }
 
     // Automatically calculate duration for games
@@ -189,7 +209,9 @@ export class EventsService {
       const defaultPlayersOnField = league?.playersOnField ?? (targetSeason as any).playersOnField ?? null;
       const isHome = item.isHomeGame ?? true;
       const defaultLocation = isHome ? (league?.defaultHomeVenue ?? null) : null;
-      const defaultUniformColor = isHome ? (league?.defaultHomeColor ?? null) : (league?.defaultAwayColor ?? null);
+      const defaultUniformColor = isHome
+        ? (league?.defaultHomeColor || targetSeason.defaultHomeColor || null)
+        : (league?.defaultAwayColor || targetSeason.defaultAwayColor || null);
 
       const event = this.eventRepo.create({
         ...item,
@@ -206,6 +228,18 @@ export class EventsService {
         playersOnField: item.playersOnField ?? defaultPlayersOnField,
         foulLimit: item.foulLimit ?? (league?.foulLimit ?? 5),
         bonusThreshold: item.bonusThreshold ?? (league?.bonusThreshold ?? 5),
+        bestOfSets: item.bestOfSets !== undefined ? item.bestOfSets : (league?.bestOfSets ?? null),
+        setScoreGoal: item.setScoreGoal !== undefined ? item.setScoreGoal : (league?.setScoreGoal ?? null),
+        winByTwo: item.winByTwo !== undefined ? item.winByTwo : (league?.winByTwo ?? null),
+        pointCap: item.pointCap !== undefined ? item.pointCap : (league?.pointCap ?? null),
+        decidingSetScoreGoal:
+          item.decidingSetScoreGoal !== undefined
+            ? item.decidingSetScoreGoal
+            : (league?.decidingSetScoreGoal ?? null),
+        decidingSetPointCap:
+          item.decidingSetPointCap !== undefined
+            ? item.decidingSetPointCap
+            : (league?.decidingSetPointCap ?? null),
       });
 
       if (event.type === 'game' && event.periodCount && event.periodLengthMinutes) {

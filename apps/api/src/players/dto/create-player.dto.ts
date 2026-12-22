@@ -6,8 +6,8 @@ export class CreatePlayerDto {
   firstName: string;
 
   @IsString()
-  @IsNotEmpty()
-  lastName: string;
+  @IsOptional()
+  lastName?: string;
 
   @IsNumber()
   @IsNotEmpty()

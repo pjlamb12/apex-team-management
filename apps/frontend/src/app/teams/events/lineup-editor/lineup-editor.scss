@@ -32,6 +32,22 @@ ion-content {
   }
 }
 
+.vb-role-select {
+  min-height: 28px;
+  --padding-top: 2px;
+  --padding-bottom: 2px;
+  --padding-start: 6px;
+  --padding-end: 4px;
+  width: auto;
+  max-width: 170px;
+}
+
+.vb-player-select {
+  --padding-start: 0;
+  --padding-end: 0;
+  min-height: 44px;
+}
+
 ion-list-header {
   font-weight: 700;
   font-size: 1.1rem;

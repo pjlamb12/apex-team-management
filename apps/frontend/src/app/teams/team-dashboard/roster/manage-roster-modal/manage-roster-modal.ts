@@ -78,14 +78,14 @@ export class ManageSeasonRosterModal implements OnInit {
       this.historicalPlayers.set(
         allPlayers
           .filter(p => !currentRosterSet.has(p.id))
-          .sort((a, b) => a.lastName.localeCompare(b.lastName))
+          .sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || ''))
       );
       
       // Candidates who haven't been accepted yet
       this.availableCandidates.set(
         candidates
           .filter(c => c.status !== 'accepted')
-          .sort((a, b) => a.lastName.localeCompare(b.lastName))
+          .sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || ''))
       );
     } finally {
       this.isLoading.set(false);

@@ -57,7 +57,13 @@ describe('lineup-entry.model', () => {
       });
     });
 
-    it('should map slot 99 to Libero for Volleyball', () => {
+    it('should map slot 99 to Libero and slots 0-5 to standard 5-1 rotation 1 defaults for Volleyball', () => {
+      expect(getPositionFromSlot(0, 'Volleyball')).toBe('Setter');
+      expect(getPositionFromSlot(1, 'Volleyball')).toBe('Outside Hitter');
+      expect(getPositionFromSlot(2, 'Volleyball')).toBe('Middle Blocker');
+      expect(getPositionFromSlot(3, 'Volleyball')).toBe('Opposite Hitter');
+      expect(getPositionFromSlot(4, 'Volleyball')).toBe('Outside Hitter');
+      expect(getPositionFromSlot(5, 'Volleyball')).toBe('Middle Blocker');
       expect(getPositionFromSlot(99, 'Volleyball')).toBe('Libero');
     });
 

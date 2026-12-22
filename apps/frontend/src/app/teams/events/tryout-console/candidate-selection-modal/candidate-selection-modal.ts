@@ -71,11 +71,17 @@ export class CandidateSelectionModal implements OnInit {
         firstValueFrom(this.candidatesService.getCandidates(this.teamId))
       ]);
       
-      this.players.set(players.sort((a, b) => a.lastName.localeCompare(b.lastName)));
+      this.players.set(
+        players.sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || ''))
+      );
       
       // Filter out candidates already in the tryout
       const existingSet = new Set(this.existingCandidateIds);
-      this.globalCandidates.set(candidates.filter(c => !existingSet.has(c.id)).sort((a, b) => a.lastName.localeCompare(b.lastName)));
+      this.globalCandidates.set(
+        candidates
+          .filter(c => !existingSet.has(c.id))
+          .sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || ''))
+      );
     } finally {
       this.isLoading.set(false);
     }

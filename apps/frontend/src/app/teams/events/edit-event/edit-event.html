@@ -40,7 +40,7 @@
                     type="text"
                     formControlName="opponent"
                     autocomplete="off"
-                    placeholder="e.g. Eagles SC"
+                    [placeholder]="isVolleyball() ? 'e.g. Summit VBC' : isBasketball() ? 'e.g. Thunder Hoops' : 'e.g. Eagles SC'"
                   />
                 </ion-item>
                 @if (opponents().length > 0) {
@@ -116,16 +116,16 @@
             <ngx-control-errors-display class="block mt-3">
               <ion-item>
                 <ion-input
-                  label="Field/Venue Name"
+                  [label]="isIndoor() ? 'Court / Gym Name' : 'Field / Venue Name'"
                   labelPlacement="floating"
                   type="text"
                   formControlName="locationName"
                   autocomplete="off"
-                  placeholder="e.g. Field 1"
+                  [placeholder]="isIndoor() ? 'e.g. Court 2' : 'e.g. Field 1'"
                 />
               </ion-item>
               <p class="text-[10px] text-ap-muted px-4 mt-1 italic">
-                Specify the exact field or court within the location.
+                {{ isIndoor() ? 'Specify the exact court or gym within the location.' : 'Specify the exact field or pitch within the location.' }}
               </p>
             </ngx-control-errors-display>
 
@@ -136,7 +136,9 @@
                     <ion-select-option value="scheduled">Scheduled</ion-select-option>
                     <ion-select-option value="in_progress">In Progress</ion-select-option>
                     <ion-select-option value="completed">Completed</ion-select-option>
-                    <ion-select-option value="abandoned_weather">Unfinished (Weather Stoppage)</ion-select-option>
+                    @if (!isIndoor() || form.get('status')?.value === 'abandoned_weather') {
+                      <ion-select-option value="abandoned_weather">Unfinished (Weather Stoppage)</ion-select-option>
+                    }
                   </ion-select>
                 </ion-item>
               </ngx-control-errors-display>
@@ -146,7 +148,7 @@
                   <ngx-control-errors-display>
                     <ion-item>
                       <ion-input
-                        label="Goals For"
+                        [label]="isVolleyball() ? 'Sets Won' : isBasketball() ? 'Points For' : 'Goals For'"
                         labelPlacement="floating"
                         type="number"
                         formControlName="goalsFor"
@@ -154,14 +156,14 @@
                       />
                     </ion-item>
                     @if (event()?.status === 'completed' && event()?.goalsFor === null && form.get('goalsFor')?.value !== null) {
-                      <p class="text-xs text-blue-600 px-4 mt-1 italic">Pre-filled from logged goal events</p>
+                      <p class="text-xs text-blue-600 px-4 mt-1 italic">Pre-filled from logged game events</p>
                     }
                   </ngx-control-errors-display>
 
                   <ngx-control-errors-display>
                     <ion-item>
                       <ion-input
-                        label="Goals Against"
+                        [label]="isVolleyball() ? 'Sets Lost' : isBasketball() ? 'Points Against' : 'Goals Against'"
                         labelPlacement="floating"
                         type="number"
                         formControlName="goalsAgainst"
@@ -193,46 +195,126 @@
                 </ion-item>
               </ngx-control-errors-display>
 
-              <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
-                Game Format
-              </div>
+              @if (teamLoaded() && !isVolleyball()) {
+                <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+                  Game Format
+                </div>
 
-              <div class="grid grid-cols-2 gap-3 mt-3">
-                <ngx-control-errors-display>
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        [label]="isBasketball() ? 'Quarters / Periods' : 'Periods'"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="periodCount"
+                        [placeholder]="isBasketball() ? '4' : '2'"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Period Length"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="periodLengthMinutes"
+                        [placeholder]="isBasketball() ? '10' : '45'"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+                </div>
+
+                <ngx-control-errors-display class="mt-3">
                   <ion-item>
                     <ion-input
-                      label="Periods"
+                      [label]="isBasketball() ? 'Number of Players on Court' : 'Number of Players on Field'"
                       labelPlacement="floating"
                       type="number"
-                      formControlName="periodCount"
-                      placeholder="2"
+                      formControlName="playersOnField"
                     />
                   </ion-item>
                 </ngx-control-errors-display>
+              }
 
-                <ngx-control-errors-display>
+              @if (teamLoaded() && isVolleyball()) {
+                <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+                  Match Format
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Best of (Sets)"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="bestOfSets"
+                        placeholder="5"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Set Target Score"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="setScoreGoal"
+                        placeholder="25"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+                </div>
+
+                <ngx-control-errors-display class="block mt-3">
+                  <ion-item>
+                    <ion-toggle formControlName="winByTwo" justify="space-between">
+                      Win by Two
+                    </ion-toggle>
+                  </ion-item>
+                </ngx-control-errors-display>
+
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Point Cap (Optional)"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="pointCap"
+                        placeholder="No cap"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Deciding Set Target"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="decidingSetScoreGoal"
+                        placeholder="15"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+                </div>
+
+                <ngx-control-errors-display class="block mt-3">
                   <ion-item>
                     <ion-input
-                      label="Period Length"
+                      label="Deciding Set Cap (Optional)"
                       labelPlacement="floating"
                       type="number"
-                      formControlName="periodLengthMinutes"
-                      placeholder="45"
+                      formControlName="decidingSetPointCap"
+                      placeholder="No cap"
                     />
                   </ion-item>
                 </ngx-control-errors-display>
-              </div>
-
-              <ngx-control-errors-display class="mt-3">
-                <ion-item>
-                  <ion-input
-                    label="Number of Players on Field"
-                    labelPlacement="floating"
-                    type="number"
-                    formControlName="playersOnField"
-                  />
-                </ion-item>
-              </ngx-control-errors-display>
+              }
             }
 
             @if (event()?.type === 'practice') {

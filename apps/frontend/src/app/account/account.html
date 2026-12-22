@@ -145,6 +145,51 @@
         </ion-card-content>
       </ion-card>
 
+      <!-- App Updates Card -->
+      <ion-card class="border border-ap-border shadow-sm rounded-2xl bg-ap-surface">
+        <ion-card-header class="px-6 pt-6 pb-2">
+          <ion-card-title class="text-lg font-bold text-ap-text">App Updates</ion-card-title>
+          <ion-card-subtitle class="text-xs text-ap-muted">
+            @if (pwaUpdate.updateAvailable()) {
+              A new version of Apex Team is ready to install
+            } @else {
+              Check for the latest features and fixes
+            }
+          </ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content class="px-6 pb-6 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-3 py-2">
+            <div class="flex flex-wrap items-center gap-2">
+              @if (pwaUpdate.updateAvailable()) {
+                <ion-button (click)="checkForAppUpdate()" fill="solid" color="success" size="small">
+                  <ion-icon slot="start" name="cloud-download-outline"></ion-icon>
+                  Update &amp; Reload Now
+                </ion-button>
+              } @else {
+                <ion-button
+                  (click)="checkForAppUpdate()"
+                  [disabled]="pwaUpdate.isChecking()"
+                  fill="outline"
+                  color="primary"
+                  size="small"
+                >
+                  @if (pwaUpdate.isChecking()) {
+                    <ion-spinner name="crescent" slot="start"></ion-spinner>
+                    Checking...
+                  } @else {
+                    <ion-icon slot="start" name="refresh-outline"></ion-icon>
+                    Check for Updates
+                  }
+                </ion-button>
+              }
+            </div>
+            <ion-button (click)="forceRefreshApp()" fill="clear" color="medium" size="small">
+              Clear Cache &amp; Reload
+            </ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
       <!-- Session & Sign Out Card -->
       <ion-card class="border border-ap-border shadow-sm rounded-2xl bg-ap-surface">
         <ion-card-header class="px-6 pt-6 pb-2">
