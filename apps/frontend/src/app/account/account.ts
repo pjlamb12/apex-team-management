@@ -33,9 +33,12 @@ import {
   calendarOutline,
   personOutline,
   keyOutline,
+  refreshOutline,
+  cloudDownloadOutline,
 } from 'ionicons/icons';
 import { ThemeToggle } from '@apex-team/client/ui/theme-toggle';
 import { AuthService, UserProfile } from '../auth/auth.service';
+import { PwaUpdateService } from '../core/pwa-update.service';
 
 @Component({
   selector: 'app-account-settings',
@@ -69,6 +72,7 @@ export class AccountSettings implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly alertCtrl = inject(AlertController);
+  protected readonly pwaUpdate = inject(PwaUpdateService);
 
   protected profile = signal<UserProfile | null>(null);
   protected isLoading = signal(false);
@@ -103,6 +107,8 @@ export class AccountSettings implements OnInit {
       calendarOutline,
       personOutline,
       keyOutline,
+      refreshOutline,
+      cloudDownloadOutline,
     });
   }
 
@@ -194,6 +200,22 @@ export class AccountSettings implements OnInit {
 
   protected logout(): void {
     this.authService.logout();
+  }
+
+  protected async checkForAppUpdate(): Promise<void> {
+    if (this.pwaUpdate.updateAvailable()) {
+      await this.pwaUpdate.applyUpdate();
+      return;
+    }
+
+    const found = await this.pwaUpdate.checkForUpdate(true);
+    if (!found) {
+      this.toastMessage.set('You are running the latest version.');
+    }
+  }
+
+  protected async forceRefreshApp(): Promise<void> {
+    await this.pwaUpdate.forceRefresh();
   }
 
   protected async confirmDeleteAccount(): Promise<void> {

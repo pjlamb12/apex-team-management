@@ -11,7 +11,7 @@ import { Subject } from 'rxjs';
 
 describe('App', () => {
 	let mockToastCtrl: { create: any };
-	let mockToast: { present: any };
+	let mockToast: { present: any; dismiss: any; onDidDismiss: any };
 	let versionUpdates$: Subject<any>;
 	let unrecoverable$: Subject<any>;
 	let mockSwUpdate: any;
@@ -23,6 +23,8 @@ describe('App', () => {
 
 		mockToast = {
 			present: vi.fn().mockResolvedValue(undefined),
+			dismiss: vi.fn().mockResolvedValue(true),
+			onDidDismiss: vi.fn().mockResolvedValue({ role: 'cancel' }),
 		};
 
 		mockToastCtrl = {
@@ -37,7 +39,7 @@ describe('App', () => {
 			versionUpdates: versionUpdates$,
 			unrecoverable: unrecoverable$,
 			activateUpdate: vi.fn().mockResolvedValue(true),
-			checkForUpdate: vi.fn().mockResolvedValue(true),
+			checkForUpdate: vi.fn().mockResolvedValue(false),
 		};
 
 		await TestBed.configureTestingModule({
@@ -59,7 +61,7 @@ describe('App', () => {
 		expect(app).toBeTruthy();
 	});
 
-	it('should activate update and present toast when VERSION_READY is emitted', async () => {
+	it('should present top update toast when VERSION_READY is emitted', async () => {
 		const fixture = TestBed.createComponent(App);
 		fixture.detectChanges();
 
@@ -71,25 +73,26 @@ describe('App', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 10));
 
-		expect(mockSwUpdate.activateUpdate).toHaveBeenCalled();
 		expect(mockToastCtrl.create).toHaveBeenCalledWith(
 			expect.objectContaining({
 				message: 'A new version of Apex Team is ready.',
-				position: 'bottom',
+				position: 'top',
 				color: 'primary',
 			})
 		);
 		expect(mockToast.present).toHaveBeenCalled();
 	});
 
-	it('should call checkForUpdate when visibilitychange fires and document is visible', () => {
+	it('should check for updates on init and on visibilitychange', () => {
 		const fixture = TestBed.createComponent(App);
 		fixture.detectChanges();
 
-		const spy = vi.spyOn(fixture.componentInstance as any, 'checkForUpdate');
+		expect(mockSwUpdate.checkForUpdate).toHaveBeenCalledTimes(1);
+
+		mockSwUpdate.checkForUpdate.mockClear();
+		(fixture.componentInstance as any)._pwaUpdate._lastCheckAt = 0;
 		document.dispatchEvent(new Event('visibilitychange'));
 
-		expect(spy).toHaveBeenCalled();
+		expect(mockSwUpdate.checkForUpdate).toHaveBeenCalledTimes(1);
 	});
 });
-
