@@ -63,10 +63,11 @@ import {
   shieldOutline,
   chatboxEllipsesOutline,
   basketballOutline,
+  filmOutline,
 } from 'ionicons/icons';
 import { AttendanceList, CoachingNotes } from '@apex-team/client/ui/attendance';
 import { EventsService, EventEntity, AttendanceService, TeamService, PlayingTimeValidationReport, OpponentsService, AwardsService } from '@apex-team/client/data-access/team';
-import { OpponentWithStats, PlayerAward } from '@apex-team/shared/util/models';
+import { OpponentWithStats, PlayerAward, getVolleyballPointWinner } from '@apex-team/shared/util/models';
 import { SocketService } from '@apex-team/client/data-access/socket';
 import { MatchRecapModalComponent } from './match-recap-modal/match-recap-modal';
 import { AwardBadgeModalComponent } from './award-badge-modal/award-badge-modal';
@@ -218,6 +219,7 @@ export class GameSummary implements OnDestroy {
   protected lineup = signal<any[]>([]);
   protected activeSegment = signal<'highlights' | 'attendance' | 'playtime' | 'notes' | 'event-log' | 'boxscore' | 'shot-chart'>('highlights');
   protected isLoading = signal(true);
+  protected isExportingVideo = signal(false);
   protected errorMessage = signal<string | null>(null);
 
   protected stateService = inject(LiveGameStateService);
@@ -321,17 +323,13 @@ export class GameSummary implements OnDestroy {
     
     const results = periods.map(p => {
       const setEvents = events.filter(e => (e.period === p || e.payload?.period === p) && e.status !== 'deleted');
-      const teamScore = setEvents.filter(
-        (e) => e.eventType === 'KILL' || e.eventType === 'ACE' || e.eventType === 'POINT_WON'
-      ).length;
-      const opponentScore = setEvents.filter(
-        (e) =>
-          e.eventType === 'SERVICE_ERROR' ||
-          e.eventType === 'HITTING_ERROR' ||
-          e.eventType === 'SET_ERROR' ||
-          e.eventType === 'POINT_LOST' ||
-          e.eventType === 'OPPONENT_GOAL'
-      ).length;
+      let teamScore = 0;
+      let opponentScore = 0;
+      for (const e of setEvents) {
+        const winner = getVolleyballPointWinner(e);
+        if (winner === 'us') teamScore++;
+        else if (winner === 'them') opponentScore++;
+      }
 
       // Only include the set if there are actually points scored in it
       if (teamScore === 0 && opponentScore === 0) return null;
@@ -1086,6 +1084,7 @@ export class GameSummary implements OnDestroy {
       shieldOutline,
       chatboxEllipsesOutline,
       basketballOutline,
+      filmOutline,
     });
 
     effect(() => {
@@ -1858,6 +1857,93 @@ export class GameSummary implements OnDestroy {
     } catch (err) {
       console.error('Failed to update ignorePlayingTime:', err);
       this.errorMessage.set('Failed to update playing time setting.');
+    }
+  }
+
+  protected getUnsyncedEventCount(eventId: string): number {
+    const isUnsynced = (ev: any): boolean => {
+      const unsyncedAdd = ev?.status === 'active' && !ev?.synced;
+      const unsyncedDelete = ev?.status === 'deleted' && Boolean(ev?.id) && !ev?.synced;
+      return unsyncedAdd || unsyncedDelete;
+    };
+
+    if (this.stateService.eventId() === eventId) {
+      return this.stateService.events().filter(isUnsynced).length;
+    }
+
+    try {
+      const raw = localStorage.getItem(`event-logs-${eventId}`);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(isUnsynced).length : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  protected async exportForVideo(): Promise<void> {
+    const gameVal = this.game();
+    if (!gameVal || gameVal.type !== 'game' || this.isExportingVideo()) return;
+
+    const unsyncedCount = this.getUnsyncedEventCount(gameVal.id);
+    if (unsyncedCount > 0) {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        void this.alertController
+          .create({
+            header: 'Unsynced Events Detected',
+            message: `There ${unsyncedCount === 1 ? 'is 1 unsynced event' : `are ${unsyncedCount} unsynced events`} still queued on this device for this game. Exporting now will omit them until they finish syncing to the server.`,
+            buttons: [
+              { text: 'Cancel', role: 'cancel', handler: () => resolve(false) },
+              { text: 'Export Anyway', handler: () => resolve(true) },
+            ],
+          })
+          .then((alert) => alert.present());
+      });
+
+      if (!confirmed) return;
+    }
+
+    this.isExportingVideo.set(true);
+    try {
+      const response = await firstValueFrom(
+        this.eventsService.exportMatchForVideo(this.teamId, gameVal.id),
+      );
+      const blob = response.body;
+      if (!blob) {
+        throw new Error('Empty export payload');
+      }
+
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const fallbackTeam = gameVal.season?.team?.name || 'Match';
+      const fallbackOpp = gameVal.opponentRef?.name || gameVal.opponent || 'Opponent';
+      const filename = filenameMatch?.[1] || `${fallbackTeam} vs ${fallbackOpp}.apex.json`;
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+
+      const toast = await this.toastController.create({
+        message: `Exported ${filename}`,
+        duration: 2500,
+        color: 'success',
+      });
+      await toast.present();
+    } catch (err) {
+      console.error('Failed to export match for video:', err);
+      const toast = await this.toastController.create({
+        message: 'Failed to export match events for video.',
+        duration: 3000,
+        color: 'danger',
+      });
+      await toast.present();
+    } finally {
+      this.isExportingVideo.set(false);
     }
   }
 }

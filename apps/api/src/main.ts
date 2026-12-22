@@ -40,6 +40,7 @@ async function bootstrap() {
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
   });
 
   const port = process.env['PORT'] ?? 3000;

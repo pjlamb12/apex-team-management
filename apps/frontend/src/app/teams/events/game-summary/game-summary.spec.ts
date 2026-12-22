@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpHeaders, HttpResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -25,6 +25,16 @@ describe('GameSummary Event Sorting', () => {
       getLineup: vi.fn().mockReturnValue(of([])),
       updateGameEvent: vi.fn().mockReturnValue(of({})),
       logGameEvent: vi.fn().mockReturnValue(of({})),
+      exportMatchForVideo: vi.fn().mockReturnValue(
+        of(
+          new HttpResponse({
+            body: new Blob(['{"format":"apex-match-events","version":1}'], { type: 'application/json' }),
+            headers: new HttpHeaders({
+              'Content-Disposition': 'attachment; filename="Apex Team vs Rival 2026-12-06.apex.json"',
+            }),
+          }),
+        ),
+      ),
     };
 
     const mockAwardsService = {
@@ -44,6 +54,7 @@ describe('GameSummary Event Sorting', () => {
     const mockLiveGameStateService = {
       setEvents: vi.fn(),
       events: vi.fn().mockReturnValue([]),
+      eventId: vi.fn().mockReturnValue(null),
     };
 
     const mockEventSyncService = {
@@ -473,6 +484,90 @@ describe('GameSummary Event Sorting', () => {
         x: 80,
         y: 75,
       }));
+    });
+  });
+
+  describe('Volleyball Set Results & Video Export', () => {
+    it('should count BLOCK and non-overpass SERVE_RECEIVE score 0 using shared volleyball scoring rules', () => {
+      (component as any).sportName.set('Volleyball');
+      (component as any).gameEvents.set([
+        { id: 'v1', eventType: 'KILL', payload: { period: 1 } },
+        { id: 'v2', eventType: 'BLOCK', payload: { period: 1 } },
+        { id: 'v3', eventType: 'SERVE_RECEIVE', payload: { period: 1, score: 0 } },
+        { id: 'v4', eventType: 'SERVE_RECEIVE', payload: { period: 1, score: 0, isOverpass: true } },
+      ]);
+
+      const sets = (component as any).setResults();
+      expect(sets).toHaveLength(1);
+      expect(sets[0]).toMatchObject({ setNumber: 1, teamScore: 2, opponentScore: 1, winner: 'team' });
+    });
+
+    it('should detect unsynced events in localStorage for the match', () => {
+      localStorage.setItem(
+        'event-logs-game-unsynced',
+        JSON.stringify([
+          { type: 'GOAL', timestamp: 1, status: 'active', synced: false },
+          { type: 'GOAL', timestamp: 2, status: 'active', synced: true },
+        ]),
+      );
+
+      expect((component as any).getUnsyncedEventCount('game-unsynced')).toBe(1);
+      localStorage.removeItem('event-logs-game-unsynced');
+    });
+
+    it('should warn via AlertController before exporting when unsynced events exist', async () => {
+      const alertCtrl = TestBed.inject(AlertController) as any;
+      const eventsSvc = TestBed.inject(EventsService) as any;
+
+      alertCtrl.create.mockImplementation(async (opts: any) => ({
+        present: vi.fn(() => {
+          // Simulate coach pressing Cancel
+          opts.buttons[0].handler();
+        }),
+      }));
+
+      localStorage.setItem(
+        'event-logs-g-warn',
+        JSON.stringify([{ type: 'KILL', timestamp: 1, status: 'active', synced: false }]),
+      );
+
+      (component as any)._teamId.set('t1');
+      (component as any)._eventId.set('g-warn');
+      (component as any).game.set({ id: 'g-warn', type: 'game', opponent: 'Rival' });
+
+      await (component as any).exportForVideo();
+
+      expect(alertCtrl.create).toHaveBeenCalledWith(
+        expect.objectContaining({ header: 'Unsynced Events Detected' }),
+      );
+      expect(eventsSvc.exportMatchForVideo).not.toHaveBeenCalled();
+
+      localStorage.removeItem('event-logs-g-warn');
+    });
+
+    it('should export match events immediately when all events are synced', async () => {
+      const eventsSvc = TestBed.inject(EventsService) as any;
+      const toastCtrl = TestBed.inject(ToastController) as any;
+
+      const createObjectURLSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
+      const revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+      (component as any)._teamId.set('t1');
+      (component as any)._eventId.set('g-clean');
+      (component as any).game.set({ id: 'g-clean', type: 'game', opponent: 'Rival' });
+
+      await (component as any).exportForVideo();
+
+      expect(eventsSvc.exportMatchForVideo).toHaveBeenCalledWith('t1', 'g-clean');
+      expect(clickSpy).toHaveBeenCalled();
+      expect(toastCtrl.create).toHaveBeenCalledWith(
+        expect.objectContaining({ color: 'success' }),
+      );
+
+      createObjectURLSpy.mockRestore();
+      revokeObjectURLSpy.mockRestore();
+      clickSpy.mockRestore();
     });
   });
 });
