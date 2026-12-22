@@ -214,13 +214,21 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
               event?.season?.team?.name || team?.name,
               team?.sport?.name,
               {
-                bestOfSets: event?.league?.bestOfSets,
-                setScoreGoal: event?.league?.setScoreGoal,
-                winByTwo: event?.league?.winByTwo,
-                pointCap: event?.league?.pointCap,
-                decidingSetScoreGoal: event?.league?.decidingSetScoreGoal,
-                decidingSetPointCap: event?.league?.decidingSetPointCap,
-                periodCount: event?.periodCount || event?.league?.periodCount || (team?.sport?.name === 'Basketball' ? 4 : (team?.sport?.name === 'Volleyball' ? 3 : 2)),
+                bestOfSets: event?.bestOfSets ?? event?.league?.bestOfSets,
+                setScoreGoal: event?.setScoreGoal ?? event?.league?.setScoreGoal,
+                winByTwo: event?.winByTwo ?? event?.league?.winByTwo,
+                pointCap: event?.pointCap !== undefined && event?.pointCap !== null ? event.pointCap : event?.league?.pointCap,
+                decidingSetScoreGoal: event?.decidingSetScoreGoal ?? event?.league?.decidingSetScoreGoal,
+                decidingSetPointCap:
+                  event?.decidingSetPointCap !== undefined && event?.decidingSetPointCap !== null
+                    ? event.decidingSetPointCap
+                    : event?.league?.decidingSetPointCap,
+                periodCount:
+                  event?.bestOfSets ||
+                  event?.periodCount ||
+                  event?.league?.bestOfSets ||
+                  event?.league?.periodCount ||
+                  (team?.sport?.name === 'Basketball' ? 4 : team?.sport?.name === 'Volleyball' ? 3 : 2),
                 periodLengthMinutes: event?.periodLengthMinutes || event?.league?.periodLengthMinutes || (team?.sport?.name === 'Basketball' ? 8 : 45),
               },
               event?.opponent || undefined

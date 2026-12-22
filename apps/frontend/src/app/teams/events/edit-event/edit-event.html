@@ -237,6 +237,84 @@
                   </ion-item>
                 </ngx-control-errors-display>
               }
+
+              @if (teamLoaded() && isVolleyball()) {
+                <div class="mt-6 mb-2 px-4 text-xs font-bold uppercase tracking-wider text-ap-muted">
+                  Match Format
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Best of (Sets)"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="bestOfSets"
+                        placeholder="5"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Set Target Score"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="setScoreGoal"
+                        placeholder="25"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+                </div>
+
+                <ngx-control-errors-display class="block mt-3">
+                  <ion-item>
+                    <ion-toggle formControlName="winByTwo" justify="space-between">
+                      Win by Two
+                    </ion-toggle>
+                  </ion-item>
+                </ngx-control-errors-display>
+
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Point Cap (Optional)"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="pointCap"
+                        placeholder="No cap"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+
+                  <ngx-control-errors-display>
+                    <ion-item>
+                      <ion-input
+                        label="Deciding Set Target"
+                        labelPlacement="floating"
+                        type="number"
+                        formControlName="decidingSetScoreGoal"
+                        placeholder="15"
+                      />
+                    </ion-item>
+                  </ngx-control-errors-display>
+                </div>
+
+                <ngx-control-errors-display class="block mt-3">
+                  <ion-item>
+                    <ion-input
+                      label="Deciding Set Cap (Optional)"
+                      labelPlacement="floating"
+                      type="number"
+                      formControlName="decidingSetPointCap"
+                      placeholder="No cap"
+                    />
+                  </ion-item>
+                </ngx-control-errors-display>
+              }
             }
 
             @if (event()?.type === 'practice') {

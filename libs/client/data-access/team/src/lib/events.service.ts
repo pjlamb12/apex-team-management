@@ -43,6 +43,12 @@ export interface EventEntity {
   playersOnField?: number | null;
   foulLimit?: number | null;
   bonusThreshold?: number | null;
+  bestOfSets?: number | null;
+  setScoreGoal?: number | null;
+  winByTwo?: boolean | null;
+  pointCap?: number | null;
+  decidingSetScoreGoal?: number | null;
+  decidingSetPointCap?: number | null;
   currentPeriod?: number;
   clockStartTime?: string | null;
   clockAccumulatedMs?: number;
@@ -80,6 +86,12 @@ export interface CreateEventDto {
   periodCount?: number;
   periodLengthMinutes?: number;
   playersOnField?: number;
+  bestOfSets?: number | null;
+  setScoreGoal?: number | null;
+  winByTwo?: boolean | null;
+  pointCap?: number | null;
+  decidingSetScoreGoal?: number | null;
+  decidingSetPointCap?: number | null;
   recurrenceRule?: string;
 }
 
@@ -106,6 +118,12 @@ export interface UpdateEventDto {
   periodCount?: number;
   periodLengthMinutes?: number;
   playersOnField?: number;
+  bestOfSets?: number | null;
+  setScoreGoal?: number | null;
+  winByTwo?: boolean | null;
+  pointCap?: number | null;
+  decidingSetScoreGoal?: number | null;
+  decidingSetPointCap?: number | null;
   currentPeriod?: number;
   status?: 'scheduled' | 'in_progress' | 'completed' | 'abandoned_weather';
   clockStartTime?: string | null;
