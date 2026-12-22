@@ -19,7 +19,7 @@
         <button
           type="button"
           (click)="changeFocusClicked.emit()"
-          class="text-[11px] font-bold text-ap-text hover:text-emerald-500 px-2 py-1 rounded-lg bg-ap-surface border border-ap-border transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+          class="vb-focus-change-btn"
         >
           <ion-icon name="options-outline" class="text-xs"></ion-icon>
           <span>Change</span>
@@ -230,13 +230,7 @@
         type="button"
         (click)="handleUndo()"
         [disabled]="!canUndo()"
-        class="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-1.5 text-white transition-colors"
-        [class.bg-slate-700]="canUndo()"
-        [class.hover:bg-slate-600]="canUndo()"
-        [class.bg-slate-800\/40]="!canUndo()"
-        [class.text-slate-500]="!canUndo()"
-        [class.opacity-40]="!canUndo()"
-        [class.pointer-events-none]="!canUndo()"
+        class="vb-undo-inline-btn"
       >
         <ion-icon name="arrow-undo-outline" class="text-sm"></ion-icon>
         <span>Undo Last</span>

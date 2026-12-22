@@ -224,18 +224,9 @@
               <button
                 type="button"
                 (click)="openVolleyballFocusModal()"
-                class="vb-focus-trigger flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer"
-                [class.bg-emerald-500\/15]="isVolleyballSinglePlayerFocus()"
-                [class.text-emerald-600]="isVolleyballSinglePlayerFocus()"
-                [class.dark:text-emerald-300]="isVolleyballSinglePlayerFocus()"
-                [class.border-emerald-500\/40]="isVolleyballSinglePlayerFocus()"
-                [class.bg-sky-500\/15]="isVolleyballStatFocus()"
-                [class.text-sky-600]="isVolleyballStatFocus()"
-                [class.dark:text-sky-300]="isVolleyballStatFocus()"
-                [class.border-sky-500\/40]="isVolleyballStatFocus()"
-                [class.bg-ap-surface]="!isVolleyballFocusActive()"
-                [class.text-ap-text]="!isVolleyballFocusActive()"
-                [class.border-ap-border]="!isVolleyballFocusActive()"
+                class="vb-focus-trigger"
+                [class.focus-single]="isVolleyballSinglePlayerFocus()"
+                [class.focus-stats]="isVolleyballStatFocus()"
               >
                 <ion-icon name="options-outline" class="text-sm shrink-0"></ion-icon>
                 <span class="truncate max-w-[180px]">
@@ -528,14 +519,14 @@
           <button
             type="button"
             (click)="openVolleyballFocusModal()"
-            class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition-colors cursor-pointer"
+            class="vb-banner-btn is-primary"
           >
             Change Focus
           </button>
           <button
             type="button"
             (click)="dismissNewSetFocusBanner()"
-            class="px-2 py-1 rounded-lg bg-ap-surface border border-ap-border text-ap-muted hover:text-ap-text text-[11px] font-bold transition-colors cursor-pointer"
+            class="vb-banner-btn"
           >
             Keep
           </button>
