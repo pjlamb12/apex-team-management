@@ -61,4 +61,33 @@ describe('VolleyballCourtViewComponent', () => {
       event: expect.any(Object)
     }));
   });
+
+  it('should hide live stats and show zone pills in lineup mode', () => {
+    const players = [
+      { id: '1', teamId: 't1', firstName: 'Jordyn', lastName: 'Poulter', jerseyNumber: 1, preferredPosition: 'Setter', slotIndex: 0 },
+      { id: '2', teamId: 't1', firstName: 'Serena', lastName: 'Gray', jerseyNumber: 11, preferredPosition: 'Middle Blocker', slotIndex: 2 },
+    ];
+    fixture.componentRef.setInput('players', players);
+    fixture.componentRef.setInput('isLineupMode', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.stats-pill').length).toBe(0);
+    const zonePills = Array.from(fixture.nativeElement.querySelectorAll('.zone-pill')).map((el: any) => el.textContent.trim());
+    expect(zonePills).toContain('Z1 · SERVE');
+    expect(zonePills).toContain('Z3 · MF');
+  });
+
+  it('should exclude slotIndex 99 (Libero) from court tokens when showLiberoSlot is false', () => {
+    const players = [
+      { id: '1', teamId: 't1', firstName: 'Jordyn', lastName: 'Poulter', jerseyNumber: 1, preferredPosition: 'Setter', slotIndex: 0 },
+      { id: '16', teamId: 't1', firstName: 'Manami', lastName: 'Kojima', jerseyNumber: 16, preferredPosition: 'Libero', slotIndex: 99 },
+    ];
+    fixture.componentRef.setInput('players', players);
+    fixture.componentRef.setInput('showLiberoSlot', false);
+    fixture.detectChanges();
+
+    const playerSlots = fixture.nativeElement.querySelectorAll('.player-slot');
+    expect(playerSlots.length).toBe(1);
+    expect(playerSlots[0].textContent).toContain('Poulter');
+  });
 });

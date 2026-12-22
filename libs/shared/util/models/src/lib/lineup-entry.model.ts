@@ -75,7 +75,7 @@ export function getPositionFromSlot(slot: number, sportName?: string): string {
   if (sportName === 'Volleyball') {
     if (slot === 99) return 'Libero';
     const defaults = [
-      'Opposite Hitter',
+      'Setter',
       'Outside Hitter',
       'Middle Blocker',
       'Opposite Hitter',

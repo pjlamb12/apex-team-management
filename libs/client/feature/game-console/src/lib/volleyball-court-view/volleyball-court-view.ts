@@ -29,6 +29,7 @@ export class VolleyballCourtViewComponent {
   playerStats = input<Record<string, { kills: number; aces: number; blocks: number; digs: number; assists: number; serviceErrors: number; hittingErrors: number }>>({});
   liberoDesignation = input<{ liberoId: string; replacedId: string } | null>(null);
   showLiberoSlot = input<boolean>(false);
+  isLineupMode = input<boolean>(false);
   formationSlots = input<Array<{ slotIndex: number; positionName?: string | null; playerId?: string | null }>>([]);
   selectedSlotIndex = input<number | null>(null);
   playerSelected = output<{ player: Player; event: Event }>();
@@ -40,16 +41,16 @@ export class VolleyballCourtViewComponent {
   }
 
   protected slotCoordinates = computed(() => {
-    const coords: Record<number, { x: number; y: number; name: string }> = {
-      0: { x: 75, y: 75, name: 'Zone 1 (Back Right)' },
-      1: { x: 75, y: 35, name: 'Zone 2 (Front Right)' },
-      2: { x: 50, y: 35, name: 'Zone 3 (Front Middle)' },
-      3: { x: 25, y: 35, name: 'Zone 4 (Front Left)' },
-      4: { x: 25, y: 75, name: 'Zone 5 (Back Left)' },
-      5: { x: 50, y: 75, name: 'Zone 6 (Back Middle)' },
+    const coords: Record<number, { x: number; y: number; name: string; zoneShort: string; isServer?: boolean; isFrontRow?: boolean }> = {
+      0: { x: 75, y: 75, name: 'Zone 1 (Back Right)', zoneShort: 'Z1 · SERVE', isServer: true, isFrontRow: false },
+      1: { x: 75, y: 35, name: 'Zone 2 (Front Right)', zoneShort: 'Z2 · FR', isFrontRow: true },
+      2: { x: 50, y: 35, name: 'Zone 3 (Front Middle)', zoneShort: 'Z3 · MF', isFrontRow: true },
+      3: { x: 25, y: 35, name: 'Zone 4 (Front Left)', zoneShort: 'Z4 · LF', isFrontRow: true },
+      4: { x: 25, y: 75, name: 'Zone 5 (Back Left)', zoneShort: 'Z5 · BL', isFrontRow: false },
+      5: { x: 50, y: 75, name: 'Zone 6 (Back Middle)', zoneShort: 'Z6 · BM', isFrontRow: false },
     };
     if (this.showLiberoSlot()) {
-      coords[99] = { x: 35, y: 86, name: 'Libero' };
+      coords[99] = { x: 35, y: 86, name: 'Libero', zoneShort: 'LIBERO' };
     }
     return coords;
   });
@@ -88,36 +89,56 @@ export class VolleyballCourtViewComponent {
     const players = this.players() as (Player & { slotIndex?: number })[];
     const coordsMap = this.slotCoordinates();
     const stagedOut = this.stagedOutIds();
-    
-    return players.map(player => {
-      const slotIndex = player.slotIndex;
-      let coords = slotIndex !== undefined ? coordsMap[slotIndex] : { x: 50, y: 50 };
-      
-      if (slotIndex !== undefined && stagedOut.has(player.id)) {
-        coords = { ...coords, x: coords.x - 5 };
-      }
+    const showLibero = this.showLiberoSlot();
 
-      return {
-        ...player,
-        x: coords?.x ?? 50,
-        y: coords?.y ?? 50
-      };
-    }) as VolleyballPositionedPlayer[];
+    return players
+      .filter((player) => showLibero || player.slotIndex !== 99)
+      .map((player) => {
+        const slotIndex = player.slotIndex;
+        let coords = slotIndex !== undefined ? coordsMap[slotIndex] : { x: 50, y: 50, name: '', zoneShort: '' };
+
+        if (slotIndex !== undefined && stagedOut.has(player.id) && coords) {
+          coords = { ...coords, x: coords.x - 5 };
+        }
+
+        return {
+          ...player,
+          x: coords?.x ?? 50,
+          y: coords?.y ?? 50,
+        };
+      }) as VolleyballPositionedPlayer[];
   });
 
   protected emptyFormationSlots = computed(() => {
     const fSlots = this.formationSlots();
     if (!fSlots || fSlots.length === 0) return [];
     const coordsMap = this.slotCoordinates();
+    const showLibero = this.showLiberoSlot();
     return fSlots
-      .filter((s) => !s.playerId)
+      .filter((s) => !s.playerId && (showLibero || s.slotIndex !== 99))
       .map((s) => ({
         slotIndex: s.slotIndex,
+        zoneShort: coordsMap[s.slotIndex]?.zoneShort || (s.slotIndex === 99 ? 'LIBERO' : `Z${s.slotIndex + 1}`),
+        isServer: !!coordsMap[s.slotIndex]?.isServer,
+        isFrontRow: !!coordsMap[s.slotIndex]?.isFrontRow,
         positionName: s.positionName || coordsMap[s.slotIndex]?.name || (s.slotIndex === 99 ? 'Libero' : `Zone ${s.slotIndex + 1}`),
         x: coordsMap[s.slotIndex]?.x ?? 50,
         y: coordsMap[s.slotIndex]?.y ?? 50,
       }));
   });
+
+  protected getZoneShort(slotIndex?: number): string {
+    if (slotIndex === undefined) return '';
+    return this.slotCoordinates()[slotIndex]?.zoneShort ?? '';
+  }
+
+  protected isServerSlot(slotIndex?: number): boolean {
+    return slotIndex === 0;
+  }
+
+  protected isFrontRowSlot(slotIndex?: number): boolean {
+    return slotIndex === 1 || slotIndex === 2 || slotIndex === 3;
+  }
 
   protected candidateSlots = computed(() => {
     const selId = this.selectedPlayerId();
