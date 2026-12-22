@@ -208,7 +208,12 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
     return !this.isVolleyballSinglePlayerFocus();
   });
 
-  protected showVolleyballBenchAndBoxScore = computed(() => {
+  protected showVolleyballBench = computed(() => {
+    if (this.stateService.sportName() !== 'Volleyball') return true;
+    return !this.isVolleyballSinglePlayerFocus();
+  });
+
+  protected showVolleyballSubQueueAndBoxScore = computed(() => {
     if (this.stateService.sportName() !== 'Volleyball') return true;
     const cfg = this.volleyballFocus();
     if (cfg.mode === 'full') return true;

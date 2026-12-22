@@ -759,7 +759,7 @@ describe('ConsoleWrapper', () => {
       expect(fixture.nativeElement.querySelector('.locked-player-banner')?.textContent).toContain('John Server');
     });
 
-    it('should switch into Stat Focus mode filtering stat sections and keeping court grid visible', () => {
+    it('should switch into Stat Focus mode filtering stat sections while keeping all court and bench players visible', () => {
       component['setVolleyballFocus']({
         mode: 'stats',
         sections: ['passing', 'defense'],
@@ -772,7 +772,8 @@ describe('ConsoleWrapper', () => {
       expect(fixture.nativeElement.querySelector('app-volleyball-rotation-strip')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('[data-section="passing"]')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('[data-section="attacking"]')).toBeNull();
-      expect(fixture.nativeElement.querySelector('app-bench-view')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-bench-view')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('app-sub-queue')).toBeNull();
     });
 
     it('should keep active Focus Mode and display Set transition banner when advancing to Next Set', async () => {

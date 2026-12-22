@@ -679,7 +679,7 @@
               ></app-volleyball-stat-pad>
             </div>
           }
-          @if (showVolleyballBenchAndBoxScore()) {
+          @if (showVolleyballBench()) {
             <app-bench-view
               [players]="stateService.benchPlayers()"
               [stagedInIds]="stagedInIds()"
@@ -693,6 +693,8 @@
               (addGuestPlayer)="handleAddGuestPlayer()"
               (removeGuestPlayer)="handleRemoveGuestPlayer($event)">
             </app-bench-view>
+          }
+          @if (showVolleyballSubQueueAndBoxScore()) {
             <div class="border-t border-ap-border flex-1">
               <app-sub-queue
                 [stagedSubs]="stateService.stagedSubs()"
@@ -708,7 +710,7 @@
     }
 
     <!-- Volleyball Player Box Score -->
-    @if (stateService.sportName() === 'Volleyball' && showVolleyballBenchAndBoxScore()) {
+    @if (stateService.sportName() === 'Volleyball' && showVolleyballSubQueueAndBoxScore()) {
       <div class="bg-ap-surface-raised border-t border-ap-border px-4 py-3">
         <h3 class="text-xs font-black uppercase tracking-wider text-ap-muted mb-2">Team Box Score</h3>
         <div class="overflow-x-auto max-h-[220px] overflow-y-auto">
