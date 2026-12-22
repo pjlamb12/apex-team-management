@@ -298,11 +298,11 @@
               Listed in serving order (Z1–Z6). Picking a player auto-fills their preferred role, and rotating shifts both players and roles clockwise.
             </p>
 
-            <div class="flex flex-col gap-2.5">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
               @for (slot of volleyballCourtSlots(); track slot.slotIndex) {
                 @let zone = getVolleyballZone(slot.slotIndex);
                 <div
-                  class="vb-zone-card rounded-xl border p-3 bg-ap-surface transition-colors"
+                  class="vb-zone-card min-w-0 rounded-xl border p-3 bg-ap-surface transition-colors"
                   [class.border-amber-500\/50]="zone.isServer"
                   [class.border-ap-border]="!zone.isServer"
                 >
@@ -326,7 +326,7 @@
                           Server
                         </span>
                       } @else {
-                        <span class="text-[9px] font-bold uppercase text-ap-muted hidden sm:inline shrink-0">
+                        <span class="text-[9px] font-bold uppercase text-ap-muted hidden xl:inline shrink-0">
                           · {{ zone.row }}
                         </span>
                       }
