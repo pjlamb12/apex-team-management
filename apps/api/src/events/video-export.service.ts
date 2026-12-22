@@ -88,14 +88,18 @@ export class VideoExportService {
     const regulationPeriodCount = event.periodCount ?? event.league?.periodCount ?? null;
 
     const vbRules: VolleyballSetRules = {
-      bestOfSets: event.league?.bestOfSets ?? DEFAULT_VOLLEYBALL_SET_RULES.bestOfSets,
-      setScoreGoal: event.league?.setScoreGoal ?? DEFAULT_VOLLEYBALL_SET_RULES.setScoreGoal,
-      winByTwo: event.league?.winByTwo ?? DEFAULT_VOLLEYBALL_SET_RULES.winByTwo,
-      pointCap: event.league?.pointCap ?? DEFAULT_VOLLEYBALL_SET_RULES.pointCap,
+      bestOfSets: event.bestOfSets ?? event.league?.bestOfSets ?? DEFAULT_VOLLEYBALL_SET_RULES.bestOfSets,
+      setScoreGoal: event.setScoreGoal ?? event.league?.setScoreGoal ?? DEFAULT_VOLLEYBALL_SET_RULES.setScoreGoal,
+      winByTwo: event.winByTwo ?? event.league?.winByTwo ?? DEFAULT_VOLLEYBALL_SET_RULES.winByTwo,
+      pointCap: event.pointCap ?? event.league?.pointCap ?? DEFAULT_VOLLEYBALL_SET_RULES.pointCap,
       decidingSetScoreGoal:
-        event.league?.decidingSetScoreGoal ?? DEFAULT_VOLLEYBALL_SET_RULES.decidingSetScoreGoal,
+        event.decidingSetScoreGoal ??
+        event.league?.decidingSetScoreGoal ??
+        DEFAULT_VOLLEYBALL_SET_RULES.decidingSetScoreGoal,
       decidingSetPointCap:
-        event.league?.decidingSetPointCap ?? DEFAULT_VOLLEYBALL_SET_RULES.decidingSetPointCap,
+        event.decidingSetPointCap ??
+        event.league?.decidingSetPointCap ??
+        DEFAULT_VOLLEYBALL_SET_RULES.decidingSetPointCap,
     };
 
     const periods: MatchVideoExportPeriod[] = [];
@@ -351,8 +355,12 @@ export class VideoExportService {
           ? Number(rawTs)
           : createdAtMs;
 
-    const rawPlayerId = rawPayload['playerId'];
-    const playerId = typeof rawPlayerId === 'string' && rawPlayerId.length > 0 ? rawPlayerId : null;
+    const nonEmptyString = (val: unknown): string | null =>
+      typeof val === 'string' && val.length > 0 ? val : null;
+    const playerId =
+      nonEmptyString(rawPayload['playerId']) ??
+      nonEmptyString(rawPayload['scorerId']) ??
+      nonEmptyString(rawPayload['assistorId']);
 
     const rawGameTimeMs = rawPayload['gameTimeMs'];
     const gameTimeMs =
@@ -398,7 +406,7 @@ export class VideoExportService {
       rosterMap.set(entry.player.id, {
         playerId: entry.player.id,
         firstName: entry.player.firstName,
-        lastName: entry.player.lastName,
+        lastName: entry.player.lastName ?? '',
         jersey:
           entry.player.jerseyNumber !== null && entry.player.jerseyNumber !== undefined
             ? String(entry.player.jerseyNumber)
@@ -410,6 +418,8 @@ export class VideoExportService {
     const missingIds = new Set<string>();
     const playerRefKeys = [
       'playerId',
+      'scorerId',
+      'assistorId',
       'inPlayerId',
       'outPlayerId',
       'playerIdIn',
@@ -436,7 +446,7 @@ export class VideoExportService {
         rosterMap.set(player.id, {
           playerId: player.id,
           firstName: player.firstName,
-          lastName: player.lastName,
+          lastName: player.lastName ?? '',
           jersey:
             player.jerseyNumber !== null && player.jerseyNumber !== undefined
               ? String(player.jerseyNumber)

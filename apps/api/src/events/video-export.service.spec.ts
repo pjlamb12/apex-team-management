@@ -78,9 +78,10 @@ describe('VideoExportService', () => {
     ]);
 
     // Intentionally out-of-order rows with raw timestamps to verify timestamp sorting (not gameTimeMs)
+    // Also log KILL using only scorerId (console player-action path) to verify playerId fallback
     gameEventRepo.find.mockResolvedValue([
       { id: 'e1', eventType: 'PERIOD_START', minuteOccurred: 0, payload: { period: 1, timestamp: 1765058400123 }, createdAt: new Date(1765058400123) },
-      { id: 'e3', eventType: 'KILL', minuteOccurred: 0, payload: { period: 1, playerId: 'p1', timestamp: 1765058431000, gameTimeMs: 0 }, createdAt: new Date(1765058431000) },
+      { id: 'e3', eventType: 'KILL', minuteOccurred: 0, payload: { period: 1, scorerId: 'p1', timestamp: 1765058431000, gameTimeMs: 0 }, createdAt: new Date(1765058431000) },
       { id: 'e2', eventType: 'SERVE_RECEIVE', minuteOccurred: 0, payload: { period: 1, playerId: 'p1', timestamp: 1765058425000, score: 3 }, createdAt: new Date(1765058425000) },
       // Overpass score 0 should NOT end rally
       { id: 'e4', eventType: 'SERVE_RECEIVE', minuteOccurred: 0, payload: { period: 1, playerId: 'p1', timestamp: 1765058440000, score: 0, isOverpass: true }, createdAt: new Date(1765058440000) },
@@ -128,6 +129,12 @@ describe('VideoExportService', () => {
     });
     expect(set1.rallies![0].events.map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
     expect(set1.rallies![0].events[1].payload).toEqual({ score: 3 });
+    expect(set1.rallies![0].events[2]).toMatchObject({
+      id: 'e3',
+      type: 'KILL',
+      playerId: 'p1',
+      payload: { scorerId: 'p1' },
+    });
 
     // Rally 2: overpass stays in rally, non-overpass 0 closes for them
     expect(set1.rallies![1]).toMatchObject({
@@ -203,7 +210,8 @@ describe('VideoExportService', () => {
 
     gameEventRepo.find.mockResolvedValue([
       { id: 's1', eventType: 'PERIOD_START', minuteOccurred: 0, payload: { period: 1, timestamp: 1700000000000, gameTimeMs: 0 }, createdAt: new Date(1700000000000) },
-      { id: 's2', eventType: 'GOAL', minuteOccurred: 14, payload: { period: 1, playerId: 'p1', timestamp: 1700000840000, gameTimeMs: 840000, assistPlayerId: 'p2' }, createdAt: new Date(1700000840000) },
+      { id: 's2', eventType: 'GOAL', minuteOccurred: 14, payload: { period: 1, scorerId: 'p1', timestamp: 1700000840000, gameTimeMs: 840000, assistorId: 'p2' }, createdAt: new Date(1700000840000) },
+      { id: 's2b', eventType: 'ASSIST', minuteOccurred: 14, payload: { period: 1, assistorId: 'p2', timestamp: 1700000840500, gameTimeMs: 840500 }, createdAt: new Date(1700000840500) },
       { id: 's3', eventType: 'PERIOD_END', minuteOccurred: 35, payload: { period: 1, timestamp: 1700002100000, gameTimeMs: 2100000 }, createdAt: new Date(1700002100000) },
       { id: 's4', eventType: 'OPPONENT_GOAL', minuteOccurred: 50, payload: { period: 2, timestamp: 1700003600000, gameTimeMs: 3000000 }, createdAt: new Date(1700003600000) },
       { id: 's5', eventType: 'SHOOTOUT_KICK', minuteOccurred: 70, payload: { period: 2, timestamp: 1700005000000, team: 'team', outcome: 'goal', playerId: 'p1' }, createdAt: new Date(1700005000000) },
@@ -211,7 +219,7 @@ describe('VideoExportService', () => {
 
     playerRepo.find.mockResolvedValue([
       basePlayer('p1', 'Maya', 'Smith', 10, 'FW'),
-      basePlayer('p2', 'Leo', 'Jones', 7, 'MF'),
+      { id: 'p2', firstName: 'Leo', lastName: null, jerseyNumber: 7, preferredPosition: 'MF' },
     ]);
 
     const { payload, filename } = await service.generateExport(teamId, eventId);
@@ -224,6 +232,7 @@ describe('VideoExportService', () => {
     expect(payload.match.setsWon).toBeUndefined();
     expect(payload.match.everyPointLogged).toBeUndefined();
     expect(payload.roster).toHaveLength(2);
+    expect(payload.roster.find((p) => p.playerId === 'p2')?.lastName).toBe('');
     expect(payload.periods).toHaveLength(2);
     expect(payload.periods[0].label).toBe('1H');
     expect(payload.periods[0].finalScore).toEqual([1, 0]);
@@ -235,7 +244,16 @@ describe('VideoExportService', () => {
       timestamp: 1700000840000,
       minuteOccurred: 14,
       gameTimeMs: 840000,
-      payload: { assistPlayerId: 'p2' },
+      payload: { scorerId: 'p1', assistorId: 'p2' },
+    });
+    expect(payload.periods[0].events[2]).toMatchObject({
+      id: 's2b',
+      type: 'ASSIST',
+      playerId: 'p2',
+      timestamp: 1700000840500,
+      minuteOccurred: 14,
+      gameTimeMs: 840500,
+      payload: { assistorId: 'p2' },
     });
     expect(payload.periods[1].label).toBe('2H');
     expect(payload.periods[1].finalScore).toEqual([0, 1]);
@@ -257,7 +275,7 @@ describe('VideoExportService', () => {
     });
 
     gameEventRepo.find.mockResolvedValue([
-      { id: 'b1', eventType: 'MADE_3PT', minuteOccurred: 2, payload: { period: 1, playerId: 'p1', timestamp: 1700000100000, x: 25, y: 80 }, createdAt: new Date(1700000100000) },
+      { id: 'b1', eventType: 'MADE_3PT', minuteOccurred: 2, payload: { period: 1, playerId: 'p1', assistorId: 'p2', timestamp: 1700000100000, x: 25, y: 80 }, createdAt: new Date(1700000100000) },
       { id: 'b2', eventType: 'OPPONENT_SCORE', minuteOccurred: 3, payload: { period: 1, timestamp: 1700000200000, points: 2 }, createdAt: new Date(1700000200000) },
       { id: 'b3', eventType: 'MADE_2PT', minuteOccurred: 9, payload: { period: 2, playerId: 'p1', timestamp: 1700000900000 }, createdAt: new Date(1700000900000) },
     ]);
@@ -271,7 +289,9 @@ describe('VideoExportService', () => {
       { label: 'Q1', finalScore: [3, 2] },
       { label: 'Q2', finalScore: [2, 0] },
     ]);
-    expect(payload.periods[0].events[0].payload).toEqual({ x: 25, y: 80 });
+    // Shooter stays top-level playerId while assistorId remains in payload
+    expect(payload.periods[0].events[0].playerId).toBe('p1');
+    expect(payload.periods[0].events[0].payload).toEqual({ assistorId: 'p2', x: 25, y: 80 });
   });
 
   it('sets Content-Disposition attachment header and restricts roles to HEAD_COACH and ASSISTANT on EventsController.exportForVideo', async () => {
