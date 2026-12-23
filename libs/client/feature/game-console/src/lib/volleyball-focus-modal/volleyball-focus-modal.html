@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Focus Mode · Set {{ currentSetNumber }}</ion-title>
+    <ion-title>{{ isPractice ? 'Focus Mode · Practice' : 'Focus Mode · Set ' + currentSetNumber }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="cancel()">
         <ion-icon slot="icon-only" name="close-outline"></ion-icon>
@@ -13,7 +13,9 @@
   <div class="focus-modal-body">
     <!-- Step 1: Mode Selection (Always stacked vertically) -->
     <div class="focus-section">
-      <div class="focus-section-title">1. Choose how you're statting this set</div>
+      <div class="focus-section-title">
+        {{ isPractice ? "1. Choose how you're statting this practice" : "1. Choose how you're statting this set" }}
+      </div>
 
       <div class="focus-vertical-list">
         <button
@@ -29,7 +31,7 @@
             <div class="focus-option-text">
               <div class="focus-option-title">Full Console</div>
               <div class="focus-option-desc">
-                Court grid, bench, box score, and all stat sections.
+                {{ isPractice ? 'All players, box score, event log, and all stat sections.' : 'Court grid, bench, box score, and all stat sections.' }}
               </div>
             </div>
           </div>
@@ -77,7 +79,7 @@
             <div class="focus-option-text">
               <div class="focus-option-title">Single Player</div>
               <div class="focus-option-desc">
-                Every stat is 1-tap for one player, plus Team &amp; Opponent point buttons.
+                {{ isPractice ? 'Every stat is 1-tap for one player — ideal for focused drill reps.' : 'Every stat is 1-tap for one player, plus Team & Opponent point buttons.' }}
               </div>
             </div>
           </div>
@@ -127,7 +129,11 @@
         </div>
 
         <p class="focus-helper-text">
-          All devices stay synced live. If someone else is logging Kills/Aces, keep Score &amp; Match Controls for just one scorer (or only tap + Pt Us when no player stat was logged).
+          @if (isPractice) {
+            All coaches' devices stay synced live while tracking practice reps.
+          } @else {
+            All devices stay synced live. If someone else is logging Kills/Aces, keep Score &amp; Match Controls for just one scorer (or only tap + Pt Us when no player stat was logged).
+          }
         </p>
       </div>
     }
@@ -138,7 +144,7 @@
         <div class="focus-section-title">2. Choose the player you're statting</div>
         @if (sortedPlayers().length === 0) {
           <div class="focus-empty-box">
-            No players found in this match lineup yet.
+            {{ isPractice ? 'No players found on this team roster yet.' : 'No players found in this match lineup yet.' }}
           </div>
         } @else {
           <div class="focus-player-grid">
@@ -164,7 +170,9 @@
       </div>
 
       <div class="focus-section">
-        <div class="focus-section-title">3. Stat sections to show (+ Pt Us, + Pt Opp &amp; Undo always included)</div>
+        <div class="focus-section-title">
+          {{ isPractice ? '3. Stat sections to show (Undo is always included)' : '3. Stat sections to show (+ Pt Us, + Pt Opp & Undo always included)' }}
+        </div>
         <div class="focus-pill-row">
           @for (opt of playerSectionOptions; track opt.id) {
             @let active = isSectionSelected(opt.id);

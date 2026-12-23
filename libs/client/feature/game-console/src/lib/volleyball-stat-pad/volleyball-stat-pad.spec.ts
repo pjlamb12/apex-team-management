@@ -201,4 +201,21 @@ describe('VolleyballStatPadComponent', () => {
     component.handleKeypadPress('SUB_OFF', 'Sub Off to Bench');
     expect(subOffSpy).not.toHaveBeenCalled();
   });
+
+  it('should hide match score controls, +Pt tags, and Sub Off in practice mode', () => {
+    fixture.componentRef.setInput('isPracticeMode', true);
+    fixture.componentRef.setInput('selectedPlayer', mockPlayer);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent || '';
+    expect(text).not.toContain('+ Pt Us');
+    expect(text).not.toContain('+ Pt Opp');
+    expect(text).not.toContain('Sub Off to Bench');
+    expect(text).not.toContain('+Pt');
+    expect(text).toContain('Undo Last');
+
+    const subOffSpy = vi.spyOn(component.subOffClicked, 'emit');
+    component.handleKeypadPress('SUB_OFF', 'Sub Off to Bench');
+    expect(subOffSpy).not.toHaveBeenCalled();
+  });
 });

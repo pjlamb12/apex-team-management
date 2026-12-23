@@ -9,11 +9,13 @@ import {
   ViewChild,
   AfterViewInit,
   ElementRef,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonButton,
   IonIcon,
+  ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -27,20 +29,38 @@ import {
   checkmarkCircleOutline,
   closeOutline,
   informationCircleOutline,
+  optionsOutline,
 } from 'ionicons/icons';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import {
   EventsService,
   PlayersService,
+  PlayerEntity,
 } from '@apex-team/client/data-access/team';
 import { SocketService } from '@apex-team/client/data-access/socket';
-import { PlayerEntity } from '@apex-team/client/data-access/team';
+import { Player, formatPlayerFullName } from '@apex-team/shared/util/models';
+import {
+  VolleyballStatPadComponent,
+  KeypadActionPayload,
+  LockedPlayerStatSummary,
+  VolleyballFocusModalComponent,
+  VolleyballFocusConfig,
+  VolleyballStatSection,
+  PLAYER_VOLLEYBALL_SECTIONS,
+  VOLLEYBALL_STAT_SECTION_OPTIONS,
+} from '@apex-team/client/feature/game-console';
 import { firstValueFrom } from 'rxjs';
+
+const DEFAULT_PRACTICE_FOCUS: VolleyballFocusConfig = {
+  mode: 'full',
+  sections: [...PLAYER_VOLLEYBALL_SECTIONS],
+  focusedPlayerId: null,
+};
 
 @Component({
   selector: 'app-practice-stats-tab',
   standalone: true,
-  imports: [CommonModule, IonButton, IonIcon],
+  imports: [CommonModule, IonButton, IonIcon, VolleyballStatPadComponent],
   templateUrl: './practice-stats-tab.html',
   styleUrl: './practice-stats-tab.scss',
 })
@@ -49,14 +69,17 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
   @Input({ required: true }) eventId!: string;
 
   @ViewChild('toastContainer') toastContainerEl?: ElementRef<HTMLDivElement>;
+  protected volleyballKeypad = viewChild<VolleyballStatPadComponent>('volleyballKeypad');
 
   private readonly eventsService = inject(EventsService);
   private readonly playersService = inject(PlayersService);
   private readonly socketService = inject(SocketService);
+  private readonly modalCtrl = inject(ModalController);
 
   protected players = signal<PlayerEntity[]>([]);
   protected selectedPlayerId = signal<string | null>(null);
   protected events = signal<any[]>([]);
+  protected focusConfig = signal<VolleyballFocusConfig>(DEFAULT_PRACTICE_FOCUS);
   protected toasts = signal<{
     id: string;
     message: string;
@@ -65,6 +88,51 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
     type: string;
     isLeaving?: boolean;
   }[]>([]);
+
+  protected selectedPlayer = computed<Player | null>(() => {
+    const id = this.selectedPlayerId();
+    if (!id) return null;
+    return this.players().find((p) => p.id === id) || null;
+  });
+
+  protected focusedPlayer = computed<Player | null>(() => {
+    const cfg = this.focusConfig();
+    if (cfg.mode !== 'single-player' || !cfg.focusedPlayerId) return null;
+    return this.players().find((p) => p.id === cfg.focusedPlayerId) || null;
+  });
+
+  protected isSinglePlayerFocus = computed(
+    () => this.focusConfig().mode === 'single-player' && !!this.focusedPlayer()
+  );
+
+  protected isStatFocus = computed(() => this.focusConfig().mode === 'stats');
+
+  protected isFocusActive = computed(() => this.isSinglePlayerFocus() || this.isStatFocus());
+
+  protected visibleSections = computed<VolleyballStatSection[]>(() => {
+    const cfg = this.focusConfig();
+    if (cfg.mode === 'full') return PLAYER_VOLLEYBALL_SECTIONS;
+    return cfg.sections.filter((s) => s !== 'match-controls');
+  });
+
+  protected focusSummary = computed<string>(() => {
+    const cfg = this.focusConfig();
+    if (cfg.mode === 'full') return 'Full Console';
+    if (cfg.mode === 'single-player') {
+      const p = this.focusedPlayer();
+      if (!p) return 'Single Player';
+      const num = p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : '';
+      return `${num}${formatPlayerFullName(p)}`;
+    }
+    const labels = cfg.sections
+      .filter((s) => s !== 'match-controls')
+      .map((id) => VOLLEYBALL_STAT_SECTION_OPTIONS.find((opt) => opt.id === id)?.shortLabel)
+      .filter((l): l is string => !!l);
+    if (labels.length <= 2) {
+      return labels.join(' & ') || 'Stat Focus';
+    }
+    return `${labels.slice(0, 2).join(', ')} +${labels.length - 2}`;
+  });
 
   // Computed sorted list of active events (newest first)
   protected sortedEvents = computed(() => {
@@ -91,15 +159,25 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         setErrors: number;
         passCount: number;
         passScoreSum: number;
+        overpasses: number;
         aces: number;
         serviceErrors: number;
         serveAttempts: number;
+        blocks: number;
+        blockTouches: number;
+        digs: number;
       }
     > = {};
 
     rawEvents.forEach((e) => {
       const payload = e.payload || {};
-      const pid = e.playerId || payload.playerId || payload.scorerId || payload.assistorId || e.scorerId || e.assistorId;
+      const pid =
+        e.playerId ||
+        payload.playerId ||
+        payload.scorerId ||
+        payload.assistorId ||
+        e.scorerId ||
+        e.assistorId;
       if (!pid) return;
 
       if (!stats[pid]) {
@@ -112,9 +190,13 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
           setErrors: 0,
           passCount: 0,
           passScoreSum: 0,
+          overpasses: 0,
           aces: 0,
           serviceErrors: 0,
           serveAttempts: 0,
+          blocks: 0,
+          blockTouches: 0,
+          digs: 0,
         };
       }
 
@@ -135,16 +217,41 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         stats[pid].passCount++;
         const score = payload.score ?? e.score ?? 0;
         stats[pid].passScoreSum += score;
+        if (payload.isOverpass || e.isOverpass) {
+          stats[pid].overpasses++;
+        }
       } else if (type === 'SERVE_ATTEMPT') {
         stats[pid].serveAttempts++;
       } else if (type === 'ACE') {
         stats[pid].aces++;
       } else if (type === 'SERVICE_ERROR') {
         stats[pid].serviceErrors++;
+      } else if (type === 'BLOCK') {
+        stats[pid].blocks++;
+      } else if (type === 'BLOCK_TOUCH') {
+        stats[pid].blockTouches++;
+      } else if (type === 'DIG') {
+        stats[pid].digs++;
       }
     });
 
     return stats;
+  });
+
+  protected focusedPlayerStats = computed<LockedPlayerStatSummary | null>(() => {
+    const player = this.focusedPlayer();
+    if (!player) return null;
+    const ps = this.playerStats()[player.id];
+    const passCount = ps?.passCount || 0;
+    const passScoreSum = ps?.passScoreSum || 0;
+    return {
+      kills: ps?.kills || 0,
+      aces: ps?.aces || 0,
+      blocks: ps?.blocks || 0,
+      digs: ps?.digs || 0,
+      assists: ps?.setAssists || 0,
+      passAvg: passCount > 0 ? (passScoreSum / passCount).toFixed(2) : '-',
+    };
   });
 
   constructor() {
@@ -159,6 +266,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       checkmarkCircleOutline,
       closeOutline,
       informationCircleOutline,
+      optionsOutline,
     });
   }
 
@@ -170,33 +278,101 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit() {
+    this.loadSavedFocus();
     this.loadPlayers();
     this.loadEvents();
 
-    this.socketService.onEvent('gameEventCreated', (gameEvent: any) => {
-      if (gameEvent.eventId === this.eventId) {
-        this.events.update((list) => [...list, gameEvent]);
+    const addRemoteEvent = (gameEvent: any) => {
+      if (gameEvent?.eventId === this.eventId) {
+        this.events.update((list) =>
+          list.some((e) => e.id === gameEvent.id) ? list : [...list, gameEvent]
+        );
       }
-    });
+    };
 
-    this.socketService.onEvent('gameEventDeleted', (data: any) => {
-      if (data.eventId === this.eventId) {
+    const removeRemoteEvent = (data: any) => {
+      if (data?.eventId === this.eventId) {
         this.events.update((list) =>
           list.filter((e) => e.id !== data.id && e.id !== data.gameEventId)
         );
       }
-    });
+    };
+
+    this.socketService.onEvent('gameEventCreated', addRemoteEvent);
+    this.socketService.onEvent('gameEventLogged', addRemoteEvent);
+    this.socketService.onEvent('gameEventDeleted', removeRemoteEvent);
+    this.socketService.onEvent('gameEventRemoved', removeRemoteEvent);
   }
 
   ngOnDestroy() {
     this.socketService.offEvent('gameEventCreated');
+    this.socketService.offEvent('gameEventLogged');
     this.socketService.offEvent('gameEventDeleted');
-    
+    this.socketService.offEvent('gameEventRemoved');
+
     if (this.toastContainerEl) {
       const el = this.toastContainerEl.nativeElement;
       if (el.parentNode) {
         el.parentNode.removeChild(el);
       }
+    }
+  }
+
+  protected async openFocusModal(): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: VolleyballFocusModalComponent,
+      componentProps: {
+        currentConfig: this.focusConfig(),
+        players: this.players(),
+        isPractice: true,
+      },
+    });
+
+    await modal.present();
+    const { data, role } = await modal.onDidDismiss<VolleyballFocusConfig>();
+    if (role === 'confirm' && data) {
+      this.setFocusConfig(data);
+    }
+  }
+
+  protected setFocusConfig(config: VolleyballFocusConfig): void {
+    this.focusConfig.set(config);
+    this.selectedPlayerId.set(null);
+    this.volleyballKeypad()?.clearArmedStat();
+
+    if (this.eventId && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`apex_vb_practice_focus_${this.eventId}`, JSON.stringify(config));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  private loadSavedFocus(): void {
+    if (!this.eventId || typeof localStorage === 'undefined') {
+      this.focusConfig.set(DEFAULT_PRACTICE_FOCUS);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`apex_vb_practice_focus_${this.eventId}`);
+      if (!raw) {
+        this.focusConfig.set(DEFAULT_PRACTICE_FOCUS);
+        return;
+      }
+      const parsed = JSON.parse(raw) as Partial<VolleyballFocusConfig>;
+      if (parsed && (parsed.mode === 'full' || parsed.mode === 'stats' || parsed.mode === 'single-player')) {
+        const cleaned = Array.isArray(parsed.sections)
+          ? parsed.sections.filter((s) => s !== 'match-controls')
+          : [];
+        this.focusConfig.set({
+          mode: parsed.mode,
+          sections: cleaned.length > 0 ? cleaned : [...PLAYER_VOLLEYBALL_SECTIONS],
+          focusedPlayerId: typeof parsed.focusedPlayerId === 'string' ? parsed.focusedPlayerId : null,
+        });
+      }
+    } catch {
+      this.focusConfig.set(DEFAULT_PRACTICE_FOCUS);
     }
   }
 
@@ -207,12 +383,14 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         : this.playersService.getPlayers(this.teamId);
 
       players$.subscribe((list) => {
-        const sorted = [...list].sort((a, b) => {
-          if (a.jerseyNumber !== undefined && b.jerseyNumber !== undefined) {
-            return a.jerseyNumber - b.jerseyNumber;
-          }
-          return (a.lastName || '').localeCompare(b.lastName || '');
-        });
+        const sorted = [...list]
+          .filter((p) => p.isActive !== false)
+          .sort((a, b) => {
+            const numA = a.jerseyNumber ?? Number.POSITIVE_INFINITY;
+            const numB = b.jerseyNumber ?? Number.POSITIVE_INFINITY;
+            if (numA !== numB) return numA - numB;
+            return formatPlayerFullName(a).localeCompare(formatPlayerFullName(b));
+          });
         this.players.set(sorted);
       });
     });
@@ -224,8 +402,21 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
-  protected selectPlayer(playerId: string) {
-    this.selectedPlayerId.set(this.selectedPlayerId() === playerId ? null : playerId);
+  protected handlePlayerCardClick(player: PlayerEntity): void {
+    const fulfilled = this.volleyballKeypad()?.fulfillArmedStat(player);
+    if (!fulfilled) {
+      this.selectedPlayerId.set(this.selectedPlayerId() === player.id ? null : player.id);
+    }
+  }
+
+  protected handleKeypadAction(action: KeypadActionPayload): void {
+    void this.logActionForPlayer(action.playerId, action.type, action.payload || {});
+  }
+
+  protected async undoLastEvent(): Promise<void> {
+    const latest = this.sortedEvents()[0];
+    if (!latest?.id) return;
+    await this.deletePracticeEvent(latest.id);
   }
 
   private getCategory(type: string, score?: number): 'success' | 'error' | 'attempt' | 'info' | 'delete' {
@@ -234,11 +425,13 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       if (score === 1) return 'attempt';
       return 'error';
     }
-    
+
     switch (type) {
       case 'KILL':
       case 'ACE':
       case 'SET_ASSIST':
+      case 'BLOCK':
+      case 'DIG':
         return 'success';
       case 'HITTING_ERROR':
       case 'SERVICE_ERROR':
@@ -247,6 +440,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       case 'HIT':
       case 'SERVE_ATTEMPT':
       case 'SET_ATTEMPT':
+      case 'BLOCK_TOUCH':
         return 'attempt';
       default:
         return 'info';
@@ -296,9 +490,14 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  protected showToast(message: string, subMessage: string, category: 'success' | 'error' | 'attempt' | 'info' | 'delete', type: string) {
+  protected showToast(
+    message: string,
+    subMessage: string,
+    category: 'success' | 'error' | 'attempt' | 'info' | 'delete',
+    type: string
+  ) {
     const id = Math.random().toString(36).substring(2, 9);
-    
+
     this.toasts.update((current) => {
       const next = [...current, { id, message, subMessage, category, type }];
       if (next.length > 3) {
@@ -321,13 +520,16 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
     }, 250);
   }
 
-  protected async logAction(type: string, payloadExtra: Record<string, any> = {}) {
-    const playerId = this.selectedPlayerId();
+  protected async logActionForPlayer(
+    playerId: string,
+    type: string,
+    payloadExtra: Record<string, any> = {}
+  ) {
     if (!playerId) return;
 
     let payload: Record<string, any> = { playerId };
     if (type === 'KILL' || type === 'ACE') {
-      payload = { scorerId: playerId };
+      payload = { playerId, scorerId: playerId };
     }
     payload = { ...payload, ...payloadExtra };
 
@@ -346,13 +548,8 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       const category = this.getCategory(type, payloadExtra['score']);
       const playerName = this.getPlayerNameById(playerId);
       const actionName = this.getEventLabel(created);
-      
-      this.showToast(
-        playerName,
-        `Logged: ${actionName}`,
-        category,
-        type
-      );
+
+      this.showToast(playerName, `Logged: ${actionName}`, category, type);
       void this.triggerVibration(category);
     } catch (e) {
       console.error('Failed to log practice action:', e);
@@ -375,8 +572,18 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
     return (passScoreSum / passCount).toFixed(2);
   }
 
+  protected getCardPlayerName(player: PlayerEntity): string {
+    if (player.lastName) {
+      return `${player.firstName ? player.firstName.charAt(0) + '.' : ''} ${player.lastName}`.trim();
+    }
+    return player.firstName || 'Player';
+  }
+
   protected getPlayerShortName(player: PlayerEntity): string {
-    const jersey = player.jerseyNumber !== null && player.jerseyNumber !== undefined ? `#${player.jerseyNumber} ` : '';
+    const jersey =
+      player.jerseyNumber !== null && player.jerseyNumber !== undefined
+        ? `#${player.jerseyNumber} `
+        : '';
     if (player.lastName) {
       const firstInitial = player.firstName ? `, ${player.firstName.charAt(0)}.` : '';
       return `${jersey}${player.lastName}${firstInitial}`;
@@ -408,6 +615,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       case 'SET_ERROR':
         return 'Setting Error';
       case 'SERVE_RECEIVE':
+        if (payload.isOverpass || e.isOverpass) return 'Overpass';
         return `Pass (Score: ${payload.score ?? e.score ?? 0})`;
       case 'SERVE_ATTEMPT':
         return 'Serve Attempt';
@@ -415,6 +623,12 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         return 'Ace';
       case 'SERVICE_ERROR':
         return 'Service Error';
+      case 'BLOCK':
+        return 'Block';
+      case 'BLOCK_TOUCH':
+        return 'Block Touch';
+      case 'DIG':
+        return 'Dig';
       default:
         return type || 'Action';
     }
@@ -430,16 +644,15 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
 
       if (eventToDelete) {
         const type = eventToDelete.eventType || eventToDelete.type;
-        const playerId = eventToDelete.playerId || eventToDelete.payload?.playerId || eventToDelete.payload?.scorerId || eventToDelete.scorerId;
+        const playerId =
+          eventToDelete.playerId ||
+          eventToDelete.payload?.playerId ||
+          eventToDelete.payload?.scorerId ||
+          eventToDelete.scorerId;
         const playerName = this.getPlayerNameById(playerId);
         const actionLabel = this.getEventLabel(eventToDelete);
-        
-        this.showToast(
-          `Undone / Deleted`,
-          `${playerName} - ${actionLabel}`,
-          'delete',
-          type
-        );
+
+        this.showToast('Undone / Deleted', `${playerName} - ${actionLabel}`, 'delete', type);
         void this.triggerVibration('delete');
       }
     } catch (e) {

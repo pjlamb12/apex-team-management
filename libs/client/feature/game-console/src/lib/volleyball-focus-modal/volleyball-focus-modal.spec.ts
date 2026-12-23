@@ -74,4 +74,14 @@ describe('VolleyballFocusModalComponent', () => {
       'confirm'
     );
   });
+
+  it('should hide match-controls option and score-only preset when isPractice is true', () => {
+    fixture.componentRef.setInput('isPractice', true);
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    expect(component['sectionOptions'].some((o) => o.id === 'match-controls')).toBe(false);
+    expect(component['presets'].some((p) => p.id === 'score-only')).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Focus Mode · Practice');
+  });
 });

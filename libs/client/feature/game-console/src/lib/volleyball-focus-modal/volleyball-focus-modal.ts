@@ -54,12 +54,25 @@ export class VolleyballFocusModalComponent implements OnInit {
   @Input() currentConfig: VolleyballFocusConfig = DEFAULT_VOLLEYBALL_FOCUS;
   @Input() players: Player[] = [];
   @Input() currentSetNumber = 1;
+  @Input() isPractice = false;
 
-  protected readonly sectionOptions = VOLLEYBALL_STAT_SECTION_OPTIONS;
   protected readonly playerSectionOptions = VOLLEYBALL_STAT_SECTION_OPTIONS.filter(
     (opt) => opt.id !== 'match-controls'
   );
-  protected readonly presets = VOLLEYBALL_FOCUS_PRESETS;
+
+  protected get sectionOptions() {
+    return this.isPractice ? this.playerSectionOptions : VOLLEYBALL_STAT_SECTION_OPTIONS;
+  }
+
+  protected get presets() {
+    if (!this.isPractice) return VOLLEYBALL_FOCUS_PRESETS;
+    return VOLLEYBALL_FOCUS_PRESETS
+      .filter((p) => p.id !== 'score-only')
+      .map((p) => ({
+        ...p,
+        sections: p.sections.filter((s) => s !== 'match-controls'),
+      }));
+  }
 
   protected selectedMode = signal<VolleyballFocusModeType>('full');
   protected selectedSections = signal<VolleyballStatSection[]>([...ALL_VOLLEYBALL_SECTIONS]);
@@ -98,17 +111,20 @@ export class VolleyballFocusModalComponent implements OnInit {
 
   ngOnInit(): void {
     const cfg = this.currentConfig || DEFAULT_VOLLEYBALL_FOCUS;
-    this.selectedMode.set(cfg.mode);
-    this.selectedSections.set(
-      cfg.sections && cfg.sections.length > 0 ? [...cfg.sections] : [...ALL_VOLLEYBALL_SECTIONS]
+    const defaultSections = this.isPractice ? PLAYER_VOLLEYBALL_SECTIONS : ALL_VOLLEYBALL_SECTIONS;
+    const initialSections = (cfg.sections && cfg.sections.length > 0 ? cfg.sections : defaultSections).filter(
+      (s) => !this.isPractice || s !== 'match-controls'
     );
+    this.selectedMode.set(cfg.mode);
+    this.selectedSections.set(initialSections.length > 0 ? [...initialSections] : [...defaultSections]);
     this.selectedPlayerId.set(cfg.focusedPlayerId || null);
   }
 
   protected setMode(mode: VolleyballFocusModeType): void {
     this.selectedMode.set(mode);
+    const defaultSections = this.isPractice ? PLAYER_VOLLEYBALL_SECTIONS : ALL_VOLLEYBALL_SECTIONS;
     if (mode === 'full') {
-      this.selectedSections.set([...ALL_VOLLEYBALL_SECTIONS]);
+      this.selectedSections.set([...defaultSections]);
     } else if (mode === 'single-player') {
       // Ensure at least player stat sections are selected when switching into single-player mode
       const playerSections = this.selectedSections().filter((s) => s !== 'match-controls');
@@ -119,7 +135,7 @@ export class VolleyballFocusModalComponent implements OnInit {
         this.selectedPlayerId.set(this.sortedPlayers()[0].id);
       }
     } else if (mode === 'stats' && this.selectedSections().length === 0) {
-      this.selectedSections.set(['match-controls']);
+      this.selectedSections.set(this.isPractice ? ['passing', 'defense'] : ['match-controls']);
     }
   }
 
@@ -155,12 +171,13 @@ export class VolleyballFocusModalComponent implements OnInit {
   protected apply(): void {
     if (!this.canApply()) return;
     const mode = this.selectedMode();
+    const defaultSections = this.isPractice ? PLAYER_VOLLEYBALL_SECTIONS : ALL_VOLLEYBALL_SECTIONS;
     const result: VolleyballFocusConfig = {
       mode,
       sections:
         mode === 'full'
-          ? [...ALL_VOLLEYBALL_SECTIONS]
-          : mode === 'single-player'
+          ? [...defaultSections]
+          : mode === 'single-player' || this.isPractice
             ? this.selectedSections().filter((s) => s !== 'match-controls')
             : [...this.selectedSections()],
       focusedPlayerId: mode === 'single-player' ? this.selectedPlayerId() : null,

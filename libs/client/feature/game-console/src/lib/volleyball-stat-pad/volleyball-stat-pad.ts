@@ -55,6 +55,7 @@ export class VolleyballStatPadComponent {
   lockedPlayer = input<Player | null>(null);
   lockedPlayerStats = input<LockedPlayerStatSummary | null>(null);
   visibleSections = input<VolleyballStatSection[]>(ALL_VOLLEYBALL_SECTIONS);
+  isPracticeMode = input<boolean>(false);
   activePlayers = input<Player[]>([]);
   canUndo = input<boolean>(true);
   isLiberoOnCourt = input<boolean>(false);
@@ -108,7 +109,7 @@ export class VolleyballStatPadComponent {
     const player = this.effectivePlayer();
 
     if (actionType === 'SUB_OFF') {
-      if (player && !this.isSinglePlayerMode()) {
+      if (player && !this.isSinglePlayerMode() && !this.isPracticeMode()) {
         this.subOffClicked.emit(player);
         void this.triggerHaptic(ImpactStyle.Medium);
       }

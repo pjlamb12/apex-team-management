@@ -93,7 +93,27 @@
   }
 
   <!-- Quick Match Controls -->
-  @if (isSinglePlayerMode()) {
+  @if (isPracticeMode()) {
+    <!-- Practice Mode: no match score/subs/rotations, just quick Undo -->
+    <div class="flex items-center justify-between gap-2">
+      @if (isSinglePlayerMode() && lockedPlayer(); as lp) {
+        <p class="m-0 px-1 text-[10px] leading-tight text-ap-muted">
+          Every stat below logs directly for <span class="font-bold text-ap-text">{{ lp.firstName }}</span>.
+        </p>
+      } @else {
+        <span class="px-1 text-[10px] font-semibold text-ap-muted">Practice Stat Pad</span>
+      }
+      <button
+        type="button"
+        (click)="handleUndo()"
+        [disabled]="!canUndo()"
+        class="vb-undo-inline-btn"
+      >
+        <ion-icon name="arrow-undo-outline" class="text-sm"></ion-icon>
+        <span>Undo Last</span>
+      </button>
+    </div>
+  } @else if (isSinglePlayerMode()) {
     <div class="keypad-section single-player-score-controls mb-1">
       <div class="grid grid-cols-3 gap-2">
         <button
@@ -253,7 +273,9 @@
           [class.armed-active]="isStatArmed('KILL')"
         >
           <span class="text-xs font-black">KILL</span>
-          <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          }
         </button>
 
         <button
@@ -274,7 +296,9 @@
           [class.armed-active]="isStatArmed('HITTING_ERROR')"
         >
           <span class="text-xs font-bold">Error</span>
-          <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          }
         </button>
       </div>
     </div>
@@ -295,7 +319,9 @@
           [class.armed-active]="isStatArmed('ACE')"
         >
           <span class="text-xs font-black">ACE</span>
-          <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          }
         </button>
 
         <button
@@ -316,7 +342,9 @@
           [class.armed-active]="isStatArmed('SERVICE_ERROR')"
         >
           <span class="text-xs font-bold">Error</span>
-          <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          }
         </button>
       </div>
     </div>
@@ -432,7 +460,9 @@
           [class.armed-active]="isStatArmed('SET_ERROR')"
         >
           <span class="text-xs font-bold">Error</span>
-          <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-rose-200 ml-1 bg-rose-900/60 px-1 py-0.5 rounded">Opp Pt</span>
+          }
         </button>
       </div>
     </div>
@@ -453,7 +483,9 @@
           [class.armed-active]="isStatArmed('BLOCK')"
         >
           <span class="text-xs font-black">BLOCK</span>
-          <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          @if (!isPracticeMode()) {
+            <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
+          }
         </button>
 
         <button
@@ -479,8 +511,8 @@
     </div>
   }
 
-  <!-- Sub Off Button if a player is selected (not shown in Single-Player Focus mode) -->
-  @if (selectedPlayer() && !isSinglePlayerMode()) {
+  <!-- Sub Off Button if a player is selected (not shown in Single-Player or Practice mode) -->
+  @if (selectedPlayer() && !isSinglePlayerMode() && !isPracticeMode()) {
     <div class="border-t border-white/10 pt-2">
       <button
         type="button"

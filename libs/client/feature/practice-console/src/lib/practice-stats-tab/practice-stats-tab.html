@@ -1,186 +1,244 @@
-<div class="flex flex-col min-h-full gap-4 p-4 pb-32 bg-ap-bg">
-  <!-- Player Selection Grid -->
-  <div>
-    <h3 class="text-xs font-black uppercase tracking-wider text-ap-muted mb-2">Select Player</h3>
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 max-h-[160px] overflow-y-auto p-2 border border-ap-border/40 rounded-lg bg-ap-surface-raised">
-      @for (player of players(); track player.id) {
-        <ion-button 
-          [color]="selectedPlayerId() === player.id ? 'primary' : 'medium'"
-          [fill]="selectedPlayerId() === player.id ? 'solid' : 'outline'"
-          size="small"
-          class="font-semibold m-0 text-xs w-full"
-          (click)="selectPlayer(player.id)">
-          {{ player.jerseyNumber ? '#' + player.jerseyNumber : '' }} {{ player.lastName || player.firstName }}
-        </ion-button>
-      }
-      @if (players().length === 0) {
-        <div class="text-center py-4 text-ap-muted text-xs col-span-2 md:col-span-5">No players registered on the team</div>
-      }
+<div class="flex flex-col min-h-full gap-4 pb-32 bg-ap-bg">
+  <!-- Practice Stats Top Bar (mirrors Volleyball Game Console header) -->
+  <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-ap-surface-raised border-b border-ap-border">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-sm font-bold uppercase tracking-wider bg-amber-500/20 text-amber-500 px-3 py-1 rounded">
+        Practice Stats
+      </span>
+      <button
+        type="button"
+        (click)="openFocusModal()"
+        class="vb-focus-trigger"
+        [class.focus-single]="isSinglePlayerFocus()"
+        [class.focus-stats]="isStatFocus()"
+      >
+        <ion-icon name="options-outline" class="text-sm shrink-0"></ion-icon>
+        <span class="truncate max-w-[190px]">
+          {{ isFocusActive() ? 'Focus: ' + focusSummary() : 'Focus Mode' }}
+        </span>
+      </button>
     </div>
+    <span class="text-xs font-semibold text-ap-muted">
+      {{ sortedEvents().length }} logged
+    </span>
   </div>
 
-  <!-- Action Logging Panel -->
-  <div class="border border-ap-border/40 rounded-lg p-4 bg-ap-surface-raised">
-    @if (!selectedPlayerId()) {
-      <div class="text-center py-8 text-ap-muted text-sm flex flex-col items-center justify-center gap-2">
-        <ion-icon name="alert-circle-outline" class="text-2xl text-ap-muted/60"></ion-icon>
-        <span>Select a player above to record practice stats</span>
+  @if (isSinglePlayerFocus()) {
+    <!-- Single-Player 1-Tap Focus Mode -->
+    <div class="w-full max-w-xl mx-auto px-3">
+      <app-volleyball-stat-pad
+        #volleyballKeypad
+        [isPracticeMode]="true"
+        [lockedPlayer]="focusedPlayer()"
+        [lockedPlayerStats]="focusedPlayerStats()"
+        [visibleSections]="visibleSections()"
+        [canUndo]="sortedEvents().length > 0"
+        (actionTriggered)="handleKeypadAction($event)"
+        (undoClicked)="undoLastEvent()"
+        (changeFocusClicked)="openFocusModal()"
+      ></app-volleyball-stat-pad>
+    </div>
+  } @else {
+    <!-- Main Practice Console Area: Player Cards left, Stat Pad right on desktop; stacked on mobile -->
+    <div class="flex flex-col lg:flex-row items-start gap-4 px-3 sm:px-4">
+      <!-- Roster Player Cards (matching Game Console Rotation Card style, no substitutions) -->
+      <div class="w-full lg:flex-[2] flex flex-col gap-2 min-w-0">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-black uppercase tracking-wider text-ap-muted">
+            Players ({{ players().length }})
+          </span>
+          <span class="text-[11px] text-ap-muted">
+            Tap a player or arm a stat key
+          </span>
+        </div>
+
+        @if (players().length === 0) {
+          <div class="text-center py-8 text-ap-muted text-xs rounded-xl border border-ap-border/50 bg-ap-surface-raised">
+            No players registered on the team
+          </div>
+        } @else {
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            @for (player of players(); track player.id) {
+              @let stats = playerStats()[player.id];
+              <div
+                role="button"
+                tabindex="0"
+                class="practice-player-card cursor-pointer rounded-xl p-2.5 sm:p-3 flex flex-col justify-between transition-all duration-150 border min-h-[100px] min-w-0"
+                [class.selected-card]="selectedPlayerId() === player.id"
+                [class.border-amber-400]="selectedPlayerId() === player.id"
+                [class.bg-amber-500\/10]="selectedPlayerId() === player.id"
+                [class.shadow-md]="selectedPlayerId() === player.id"
+                [class.shadow-amber-500\/20]="selectedPlayerId() === player.id"
+                [class.border-ap-border\/60]="selectedPlayerId() !== player.id"
+                [class.bg-ap-surface-raised\/80]="selectedPlayerId() !== player.id"
+                [class.hover:border-ap-border]="selectedPlayerId() !== player.id"
+                (click)="handlePlayerCardClick(player)"
+                (keydown.enter)="handlePlayerCardClick(player)"
+                (keydown.space)="$event.preventDefault(); handlePlayerCardClick(player)"
+              >
+                <!-- Top Row: Jersey + Position (stacked neatly on tiny screens) -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1 min-w-0">
+                  <div
+                    class="jersey-badge w-fit min-w-[30px] h-6 px-1.5 rounded-md font-black text-xs flex items-center justify-center whitespace-nowrap transition-colors border"
+                    [class.bg-amber-400]="selectedPlayerId() === player.id"
+                    [class.text-black]="selectedPlayerId() === player.id"
+                    [class.border-amber-300]="selectedPlayerId() === player.id"
+                    [class.bg-ap-surface]="selectedPlayerId() !== player.id"
+                    [class.text-ap-text]="selectedPlayerId() !== player.id"
+                    [class.border-ap-border]="selectedPlayerId() !== player.id"
+                  >
+                    #{{ player.jerseyNumber ?? '?' }}
+                  </div>
+                  @if (player.preferredPosition) {
+                    <span
+                      class="text-[9px] font-bold text-ap-muted uppercase truncate block min-w-0"
+                      [title]="player.preferredPosition"
+                    >
+                      {{ player.preferredPosition }}
+                    </span>
+                  }
+                </div>
+
+                <!-- Middle Row: Player Name -->
+                <div
+                  class="truncate text-xs sm:text-sm font-black text-ap-text mb-1"
+                  [title]="player.firstName + (player.lastName ? ' ' + player.lastName : '')"
+                >
+                  {{ getCardPlayerName(player) }}
+                </div>
+
+                <!-- Bottom Row: Live Practice Stats (K, A, D, P.Avg) -->
+                <div class="flex items-center justify-between text-[10px] sm:text-xs tabular-nums pt-1 border-t border-ap-border/40 gap-1">
+                  <span class="text-emerald-500 dark:text-emerald-400 font-bold" title="Kills">
+                    K:<strong class="text-ap-text dark:text-white ml-0.5">{{ stats?.kills || 0 }}</strong>
+                  </span>
+                  <span class="text-amber-500 dark:text-amber-400 font-bold" title="Aces">
+                    A:<strong class="text-ap-text dark:text-white ml-0.5">{{ stats?.aces || 0 }}</strong>
+                  </span>
+                  <span class="text-blue-500 dark:text-blue-400 font-bold" title="Digs">
+                    D:<strong class="text-ap-text dark:text-white ml-0.5">{{ stats?.digs || 0 }}</strong>
+                  </span>
+                  <span class="text-purple-600 dark:text-purple-300 font-bold" title="Passing Average">
+                    P:<strong class="text-ap-text dark:text-white ml-0.5">{{ getPassAverage(stats?.passCount || 0, stats?.passScoreSum || 0) }}</strong>
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
-    } @else {
-      <div class="flex flex-col gap-4">
-        <!-- Serving Group -->
-        <div class="flex flex-col gap-2">
-          <span class="text-[10px] font-black uppercase tracking-widest text-ap-muted">Serving</span>
-          <div class="flex gap-2">
-            <ion-button fill="outline" color="success" class="flex-1 font-bold m-0" (click)="logAction('ACE')">Ace</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SERVE_ATTEMPT')">Attempt</ion-button>
-            <ion-button fill="outline" color="danger" class="flex-1 font-bold m-0" (click)="logAction('SERVICE_ERROR')">Error</ion-button>
-          </div>
-        </div>
 
-        <div class="h-px bg-ap-border/30"></div>
-
-        <!-- Hitting Group -->
-        <div class="flex flex-col gap-2">
-          <span class="text-[10px] font-black uppercase tracking-widest text-ap-muted">Hitting</span>
-          <div class="flex gap-2">
-            <ion-button fill="outline" color="success" class="flex-1 font-bold m-0" (click)="logAction('KILL')">Kill</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('HIT')">Attempt</ion-button>
-            <ion-button fill="outline" color="danger" class="flex-1 font-bold m-0" (click)="logAction('HITTING_ERROR')">Error</ion-button>
-          </div>
-        </div>
-
-        <div class="h-px bg-ap-border/30"></div>
-
-        <!-- Passing Group -->
-        <div class="flex flex-col gap-2">
-          <span class="text-[10px] font-black uppercase tracking-widest text-ap-muted">Passing</span>
-          <div class="flex gap-2">
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SERVE_RECEIVE', { score: 3 })">3</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SERVE_RECEIVE', { score: 2 })">2</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SERVE_RECEIVE', { score: 1 })">1</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SERVE_RECEIVE', { score: 0 })">0</ion-button>
-          </div>
-        </div>
-
-        <div class="h-px bg-ap-border/30"></div>
-
-        <!-- Setting Group -->
-        <div class="flex flex-col gap-2">
-          <span class="text-[10px] font-black uppercase tracking-widest text-ap-muted">Setting</span>
-          <div class="flex gap-2">
-            <ion-button fill="outline" color="success" class="flex-1 font-bold m-0" (click)="logAction('SET_ASSIST')">Assist</ion-button>
-            <ion-button fill="outline" class="flex-1 font-bold m-0" (click)="logAction('SET_ATTEMPT')">Attempt</ion-button>
-            <ion-button fill="outline" color="danger" class="flex-1 font-bold m-0" (click)="logAction('SET_ERROR')">Error</ion-button>
-          </div>
-        </div>
+      <!-- Volleyball Stat Pad (matching Game Console, without match score/subs) -->
+      <div class="w-full lg:flex-1 min-w-0">
+        <app-volleyball-stat-pad
+          #volleyballKeypad
+          [isPracticeMode]="true"
+          [selectedPlayer]="selectedPlayer()"
+          [visibleSections]="visibleSections()"
+          [canUndo]="sortedEvents().length > 0"
+          (actionTriggered)="handleKeypadAction($event)"
+          (undoClicked)="undoLastEvent()"
+          (playerDeselected)="selectedPlayerId.set(null)"
+          (changeFocusClicked)="openFocusModal()"
+        ></app-volleyball-stat-pad>
       </div>
-    }
-  </div>
+    </div>
 
-  <!-- Player Box Score Summary -->
-  <div class="flex flex-col min-h-[250px]">
-    <h3 class="text-xs font-black uppercase tracking-wider text-ap-muted mb-2">Practice Box Score</h3>
-    <div class="overflow-x-auto max-h-[300px] overflow-y-auto border border-ap-border/40 rounded-lg bg-ap-surface-raised">
-      <table class="min-w-[800px] text-xs table-auto border-collapse">
-        <thead>
-          <tr class="border-b border-ap-border text-[10px] uppercase font-bold text-ap-muted sticky top-0 z-10 bg-ap-surface-raised">
-            <th class="py-2 text-left font-bold pl-2 bg-ap-surface-raised sticky left-0 z-20 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">Player</th>
-            <th class="py-2 text-center font-bold px-2">K</th>
-            <th class="py-2 text-center font-bold px-2">H</th>
-            <th class="py-2 text-center font-bold px-2">E</th>
-            <th class="py-2 text-center font-bold px-2">Pct</th>
-            <th class="py-2 text-center font-bold px-2">S.Att</th>
-            <th class="py-2 text-center font-bold px-2">S.Ast</th>
-            <th class="py-2 text-center font-bold px-2">S.Err</th>
-            <th class="py-2 text-center font-bold px-2">Count</th>
-            <th class="py-2 text-center font-bold pr-2">P.Avg</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (player of players(); track player.id) {
-            <tr class="border-b border-ap-border/30 hover:bg-ap-bg/50">
-              <td class="py-2 text-left font-bold text-ap-text pl-2 whitespace-nowrap bg-ap-surface-raised sticky left-0 z-20 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">
-                {{ getPlayerShortName(player) }}
-              </td>
-              <td class="py-2 text-center px-2 font-semibold text-ap-text tabular-nums">
-                {{ playerStats()[player.id]?.kills || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 text-ap-text tabular-nums">
-                {{ playerStats()[player.id]?.hits || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 text-red-500 tabular-nums">
-                {{ playerStats()[player.id]?.hittingErrors || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 font-black tabular-nums" 
-                  [class.text-green-500]="((playerStats()[player.id]?.kills || 0) - (playerStats()[player.id]?.hittingErrors || 0)) > 0" 
-                  [class.text-red-500]="((playerStats()[player.id]?.kills || 0) - (playerStats()[player.id]?.hittingErrors || 0)) < 0">
-                {{ getHittingPct(
-                  playerStats()[player.id]?.kills || 0,
-                  playerStats()[player.id]?.hittingErrors || 0,
-                  playerStats()[player.id]?.hits || 0
-                ) }}
-              </td>
-              <td class="py-2 text-center px-2 text-ap-text tabular-nums">
-                {{ playerStats()[player.id]?.setAttempts || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 text-ap-text tabular-nums">
-                {{ playerStats()[player.id]?.setAssists || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 text-red-500 tabular-nums">
-                {{ playerStats()[player.id]?.setErrors || 0 }}
-              </td>
-              <td class="py-2 text-center px-2 text-ap-text tabular-nums">
-                {{ playerStats()[player.id]?.passCount || 0 }}
-              </td>
-              <td class="py-2 text-center pr-2 font-semibold text-ap-primary tabular-nums">
-                {{ getPassAverage(
-                  playerStats()[player.id]?.passCount || 0,
-                  playerStats()[player.id]?.passScoreSum || 0
-                ) }}
-              </td>
+    <!-- Player Box Score Summary -->
+    <div class="flex flex-col px-3 sm:px-4">
+      <div class="text-xs font-black uppercase tracking-wider text-ap-muted mb-2 px-1">
+        Practice Box Score
+      </div>
+      <div class="overflow-x-auto max-h-[300px] overflow-y-auto border border-ap-border/40 rounded-lg bg-ap-surface-raised">
+        <table class="min-w-[820px] w-full text-xs table-auto border-collapse">
+          <thead>
+            <tr class="border-b border-ap-border text-[10px] uppercase font-bold text-ap-muted sticky top-0 z-10 bg-ap-surface-raised">
+              <th class="py-2 text-left font-bold pl-2 bg-ap-surface-raised sticky left-0 z-20 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">Player</th>
+              <th class="py-2 text-center font-bold px-2">K</th>
+              <th class="py-2 text-center font-bold px-2">H</th>
+              <th class="py-2 text-center font-bold px-2">E</th>
+              <th class="py-2 text-center font-bold px-2">Pct</th>
+              <th class="py-2 text-center font-bold px-2">A</th>
+              <th class="py-2 text-center font-bold px-2">SE</th>
+              <th class="py-2 text-center font-bold px-2">B</th>
+              <th class="py-2 text-center font-bold px-2">D</th>
+              <th class="py-2 text-center font-bold px-2">S.Ast</th>
+              <th class="py-2 text-center font-bold px-2">P.Cnt</th>
+              <th class="py-2 text-center font-bold px-2">OP</th>
+              <th class="py-2 text-center font-bold pr-2">P.Avg</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (player of players(); track player.id) {
+              @let ps = playerStats()[player.id];
+              <tr class="border-b border-ap-border/30 hover:bg-ap-bg/50">
+                <td class="py-2 text-left font-bold text-ap-text pl-2 whitespace-nowrap bg-ap-surface-raised sticky left-0 z-20 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">
+                  {{ getPlayerShortName(player) }}
+                </td>
+                <td class="py-2 text-center px-2 font-semibold text-ap-text tabular-nums">{{ ps?.kills || 0 }}</td>
+                <td class="py-2 text-center px-2 text-ap-text tabular-nums">{{ ps?.hits || 0 }}</td>
+                <td class="py-2 text-center px-2 text-red-500 tabular-nums">{{ ps?.hittingErrors || 0 }}</td>
+                <td
+                  class="py-2 text-center px-2 font-black tabular-nums"
+                  [class.text-green-500]="((ps?.kills || 0) - (ps?.hittingErrors || 0)) > 0"
+                  [class.text-red-500]="((ps?.kills || 0) - (ps?.hittingErrors || 0)) < 0"
+                >
+                  {{ getHittingPct(ps?.kills || 0, ps?.hittingErrors || 0, ps?.hits || 0) }}
+                </td>
+                <td class="py-2 text-center px-2 text-amber-500 font-semibold tabular-nums">{{ ps?.aces || 0 }}</td>
+                <td class="py-2 text-center px-2 text-red-500 tabular-nums">{{ ps?.serviceErrors || 0 }}</td>
+                <td class="py-2 text-center px-2 text-emerald-500 font-semibold tabular-nums">{{ ps?.blocks || 0 }}</td>
+                <td class="py-2 text-center px-2 text-blue-500 font-semibold tabular-nums">{{ ps?.digs || 0 }}</td>
+                <td class="py-2 text-center px-2 text-ap-text tabular-nums">{{ ps?.setAssists || 0 }}</td>
+                <td class="py-2 text-center px-2 text-ap-text tabular-nums">{{ ps?.passCount || 0 }}</td>
+                <td class="py-2 text-center px-2 text-purple-500 tabular-nums">{{ ps?.overpasses || 0 }}</td>
+                <td class="py-2 text-center pr-2 font-semibold text-ap-primary tabular-nums">
+                  {{ getPassAverage(ps?.passCount || 0, ps?.passScoreSum || 0) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
 
-  <!-- Practice Event Log & Undo -->
-  <div class="border border-ap-border/40 rounded-lg p-4 bg-ap-surface-raised flex flex-col gap-2">
-    <h3 class="text-xs font-black uppercase tracking-wider text-ap-muted">Practice Event Log</h3>
-    <div class="max-h-[160px] overflow-y-auto flex flex-col gap-2 pr-1">
-      @for (e of sortedEvents(); track e.id) {
-        <div class="flex items-center justify-between bg-ap-bg/50 border border-ap-border/20 rounded px-3 py-2 text-xs">
-          <div class="flex flex-col">
-            <span class="font-bold text-ap-text">
-              {{ getPlayerNameById(e.playerId || e.payload?.playerId || e.payload?.scorerId || e.scorerId) }}
-            </span>
-            <span class="text-ap-muted text-[10px]">
-              {{ getEventLabel(e) }}
-            </span>
+    <!-- Practice Event Log & Undo -->
+    <div class="mx-3 sm:mx-4 border border-ap-border/40 rounded-lg p-4 bg-ap-surface-raised flex flex-col gap-2">
+      <div class="text-xs font-black uppercase tracking-wider text-ap-muted">Practice Event Log</div>
+      <div class="max-h-[180px] overflow-y-auto flex flex-col gap-2 pr-1">
+        @for (e of sortedEvents(); track e.id) {
+          <div class="flex items-center justify-between bg-ap-bg/50 border border-ap-border/20 rounded px-3 py-2 text-xs">
+            <div class="flex flex-col">
+              <span class="font-bold text-ap-text">
+                {{ getPlayerNameById(e.playerId || e.payload?.playerId || e.payload?.scorerId || e.scorerId) }}
+              </span>
+              <span class="text-ap-muted text-[10px]">
+                {{ getEventLabel(e) }}
+              </span>
+            </div>
+            <ion-button
+              fill="clear"
+              color="danger"
+              size="small"
+              class="m-0 p-0 h-6 w-6 font-bold"
+              (click)="deletePracticeEvent(e.id)"
+            >
+              <ion-icon name="trash-outline" slot="icon-only" class="text-sm"></ion-icon>
+            </ion-button>
           </div>
-          <ion-button 
-            fill="clear" 
-            color="danger" 
-            size="small" 
-            class="m-0 p-0 h-6 w-6 font-bold"
-            (click)="deletePracticeEvent(e.id)">
-            <ion-icon name="trash-outline" slot="icon-only" class="text-sm"></ion-icon>
-          </ion-button>
-        </div>
-      }
-      @if (sortedEvents().length === 0) {
-        <div class="text-center py-6 text-ap-muted text-xs">No events logged yet for this practice</div>
-      }
+        }
+        @if (sortedEvents().length === 0) {
+          <div class="text-center py-6 text-ap-muted text-xs">No events logged yet for this practice</div>
+        }
+      </div>
     </div>
-  </div>
+  }
 </div>
 
 <!-- Toast Notifications Overlay -->
 <div class="toast-container" #toastContainer>
   @for (toast of toasts(); track toast.id) {
-    <div 
+    <div
       class="toast-card cursor-pointer pointer-events-auto flex items-center gap-3 p-4 rounded-xl shadow-2xl backdrop-blur-xl border border-white/10 transition-all duration-300 mx-4 my-2 md:mx-0 md:my-0"
       [class.leaving]="toast.isLeaving"
       [ngClass]="{
@@ -197,17 +255,17 @@
       tabindex="0"
       role="button"
     >
-      <!-- Icon representation -->
-      <div class="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-lg"
-           [ngClass]="{
-             'bg-emerald-500/10 text-emerald-400': toast.category === 'success',
-             'bg-rose-500/10 text-rose-400': toast.category === 'error',
-             'bg-blue-500/10 text-blue-400': toast.category === 'attempt',
-             'bg-amber-500/10 text-amber-400': toast.category === 'info',
-             'bg-orange-500/10 text-orange-400': toast.category === 'delete'
-           }"
+      <div
+        class="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-lg"
+        [ngClass]="{
+          'bg-emerald-500/10 text-emerald-400': toast.category === 'success',
+          'bg-rose-500/10 text-rose-400': toast.category === 'error',
+          'bg-blue-500/10 text-blue-400': toast.category === 'attempt',
+          'bg-amber-500/10 text-amber-400': toast.category === 'info',
+          'bg-orange-500/10 text-orange-400': toast.category === 'delete'
+        }"
       >
-        <ion-icon 
+        <ion-icon
           [name]="
             toast.category === 'success' ? 'checkmark-circle-outline' :
             toast.category === 'error' ? 'alert-circle-outline' :
@@ -218,7 +276,6 @@
         ></ion-icon>
       </div>
 
-      <!-- Toast Content -->
       <div class="flex-1 min-w-0">
         <div class="text-xs font-black uppercase tracking-wider text-slate-400">
           {{ toast.message }}
@@ -230,7 +287,6 @@
         }
       </div>
 
-      <!-- Close icon -->
       <div class="text-slate-500 hover:text-slate-300 transition-colors pl-1">
         <ion-icon name="close-outline" class="text-base"></ion-icon>
       </div>
