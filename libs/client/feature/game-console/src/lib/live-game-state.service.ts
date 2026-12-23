@@ -559,7 +559,10 @@ export class LiveGameStateService {
           seenStarters.add(e.playerId);
           slotMap.set(e.slotIndex as number, {
             player: e.player,
-            position: e.positionName || getPositionFromSlot(e.slotIndex as number, sport),
+            position:
+              e.positionName ||
+              (sport === 'Volleyball' ? e.player?.preferredPosition : undefined) ||
+              getPositionFromSlot(e.slotIndex as number, sport),
           });
         }
       });
@@ -578,7 +581,10 @@ export class LiveGameStateService {
           seenStarters.add(starter.playerId);
           slotMap.set(availableSlot, {
             player: starter.player,
-            position: starter.positionName || getPositionFromSlot(availableSlot, sport),
+            position:
+              starter.positionName ||
+              (sport === 'Volleyball' ? starter.player?.preferredPosition : undefined) ||
+              getPositionFromSlot(availableSlot, sport),
           });
         }
       }
@@ -615,6 +621,20 @@ export class LiveGameStateService {
                 position: preservedPosition || getPositionFromSlot(event.slotIndex, sport),
               });
             }
+          }
+        }
+      } else if (event.type === 'SET_LINEUP') {
+        const slots = event['slots'] ?? event['payload']?.slots;
+        if (Array.isArray(slots) && slots.length > 0) {
+          slotMap.clear();
+          for (const slot of slots) {
+            if (slot.slotIndex === undefined || slot.slotIndex === null || !slot.playerId) continue;
+            const entry = lineup.find((e) => e.playerId === slot.playerId);
+            if (!entry) continue;
+            slotMap.set(slot.slotIndex, {
+              player: entry.player,
+              position: slot.positionName || getPositionFromSlot(slot.slotIndex, sport),
+            });
           }
         }
       } else if (
@@ -777,6 +797,7 @@ export class LiveGameStateService {
       const kills = events.filter((e) => e.type === 'KILL').length;
       const aces = events.filter((e) => e.type === 'ACE').length;
       const blocks = events.filter((e) => e.type === 'BLOCK').length;
+      const blockAssists = events.filter((e) => e.type === 'BLOCK_ASSIST').length;
       const digs = events.filter((e) => e.type === 'DIG').length;
       const assists = events.filter((e) => e.type === 'ASSIST' || e.type === 'SET_ASSIST').length;
       const serviceErrors = events.filter((e) => e.type === 'SERVICE_ERROR').length;
@@ -786,6 +807,7 @@ export class LiveGameStateService {
         kills,
         aces,
         blocks,
+        blockAssists,
         digs,
         assists,
         serviceErrors,
@@ -807,6 +829,7 @@ export class LiveGameStateService {
         kills: 0,
         aces: 0,
         blocks: 0,
+        blockAssists: 0,
         digs: 0,
         assists: 0,
         serviceErrors: 0,
@@ -826,6 +849,7 @@ export class LiveGameStateService {
       kills: 0,
       aces: 0,
       blocks: 0,
+      blockAssists: 0,
       digs: 0,
       assists: 0,
       serviceErrors: 0,
@@ -881,6 +905,8 @@ export class LiveGameStateService {
         stats[pid].aces++;
       } else if (e.type === 'BLOCK') {
         stats[pid].blocks++;
+      } else if (e.type === 'BLOCK_ASSIST') {
+        stats[pid].blockAssists++;
       } else if (e.type === 'DIG') {
         stats[pid].digs++;
       } else if (e.type === 'ASSIST') {
@@ -986,12 +1012,15 @@ export class LiveGameStateService {
     let replacedId = '';
     if (isLiberoOnCourt) {
       // Find the most recent active SUB event where the libero entered the court
+      // (only since the most recent SET_LINEUP, if any)
       const events = this._events().filter(e => e.status !== 'deleted');
-      const lastLiberoInEvent = [...events]
-        .reverse()
-        .find(e => e.type === 'SUB' && e.playerIdIn === liberoId);
-      if (lastLiberoInEvent) {
-        replacedId = lastLiberoInEvent.playerIdOut || '';
+      for (let i = events.length - 1; i >= 0; i--) {
+        const e = events[i];
+        if (e.type === 'SET_LINEUP') break;
+        if (e.type === 'SUB' && e.playerIdIn === liberoId) {
+          replacedId = e.playerIdOut || '';
+          break;
+        }
       }
     }
 
@@ -1050,12 +1079,12 @@ export class LiveGameStateService {
       }
 
       if (!targetPlayer) {
-        // Look for Middle Blocker in back row (slotIndex 4, 5, 0)
+        // Look for Middle Blocker in back row (slotIndex 4, 5, 0) using current active role first
         const lineup = this._initialLineup();
         targetPlayer = active.find((p) => {
           if (p.slotIndex !== 0 && p.slotIndex !== 4 && p.slotIndex !== 5) return false;
           const entry = lineup.find((e) => e.playerId === p.id);
-          const pos = (entry?.positionName || entry?.player?.preferredPosition || p.preferredPosition || '').toLowerCase();
+          const pos = (p.preferredPosition || entry?.positionName || entry?.player?.preferredPosition || '').toLowerCase();
           return pos.includes('middle') || pos.includes('mb');
         });
       }
@@ -1207,6 +1236,7 @@ export class LiveGameStateService {
         });
         this._events.set(mapped);
         this.recomputePeriodFromEvents();
+        this.recomputeLiberoFromEvents();
       } catch (e) {
         console.error('Failed to parse stored events', e);
         this._events.set([]);
@@ -1308,6 +1338,9 @@ export class LiveGameStateService {
       }),
     ]);
     this.recomputePeriodFromEvents();
+    if (event.type === 'SET_LINEUP' || event.type === 'LIBERO_CHANGED') {
+      this.recomputeLiberoFromEvents();
+    }
     this.save();
     this.cleanStagedSubs();
   }
@@ -1324,6 +1357,9 @@ export class LiveGameStateService {
     );
     this._events.update((prev) => [...prev, ...decoratedEvents]);
     this.recomputePeriodFromEvents();
+    if (decoratedEvents.some((e) => e.type === 'SET_LINEUP' || e.type === 'LIBERO_CHANGED')) {
+      this.recomputeLiberoFromEvents();
+    }
     this.save();
     this.cleanStagedSubs();
   }
@@ -1351,15 +1387,8 @@ export class LiveGameStateService {
     
     this.recomputePeriodFromEvents();
 
-    // Recover liberoId from last active LIBERO_CHANGED event if possible
-    const lastLiberoEvent = mapped
-      .filter((e) => e.type === 'LIBERO_CHANGED' && e.status !== 'deleted')
-      .pop();
-    if (lastLiberoEvent) {
-      const payload = lastLiberoEvent['payload'] || {};
-      const lId = payload.liberoId || lastLiberoEvent['liberoId'];
-      this._liberoId.set(lId || null);
-    }
+    // Recover liberoId from last active LIBERO_CHANGED or SET_LINEUP event if possible
+    this.recomputeLiberoFromEvents();
 
     this.save();
     this.cleanStagedSubs();
@@ -1458,15 +1487,7 @@ export class LiveGameStateService {
     });
 
     this.recomputePeriodFromEvents();
-
-    const lastLiberoEvent = this._events()
-      .filter((e) => e.type === 'LIBERO_CHANGED' && e.status !== 'deleted')
-      .pop();
-    if (lastLiberoEvent) {
-      const payload = lastLiberoEvent['payload'] || {};
-      const lId = payload.liberoId || lastLiberoEvent['liberoId'];
-      this._liberoId.set(lId || null);
-    }
+    this.recomputeLiberoFromEvents();
 
     this.save();
     this.cleanStagedSubs();
@@ -1589,18 +1610,25 @@ export class LiveGameStateService {
     });
 
     this.recomputePeriodFromEvents();
+    if (lastActive.type === 'LIBERO_CHANGED' || lastActive.type === 'SET_LINEUP') {
+      this.recomputeLiberoFromEvents(true);
+    }
     this.save();
     this.cleanStagedSubs();
     return lastActive;
   }
 
   public deleteEvent(id: string): void {
+    const target = this._events().find((e) => e.id === id);
     this._events.update((prev) =>
       prev.map((e) =>
         e.id === id ? { ...e, status: 'deleted', synced: false } : e
       )
     );
     this.recomputePeriodFromEvents();
+    if (target && (target.type === 'LIBERO_CHANGED' || target.type === 'SET_LINEUP')) {
+      this.recomputeLiberoFromEvents(true);
+    }
     this.save();
   }
 
@@ -1799,10 +1827,8 @@ export class LiveGameStateService {
     });
 
     const type = event.eventType || event.type;
-    if (type === 'LIBERO_CHANGED') {
-      const payload = event.payload || {};
-      const lId = payload.liberoId || event.liberoId;
-      this._liberoId.set(lId || null);
+    if (type === 'LIBERO_CHANGED' || type === 'SET_LINEUP') {
+      this.recomputeLiberoFromEvents();
     }
 
     this.recomputePeriodFromEvents();
@@ -1811,11 +1837,48 @@ export class LiveGameStateService {
   }
 
   public handleRemoteDeletion(data: { id: string }): void {
+    const target = this._events().find((e) => e.id === data.id);
     this._events.update((prev) =>
       prev.filter(e => e.id !== data.id)
     );
     this.recomputePeriodFromEvents();
+    if (target && (target.type === 'LIBERO_CHANGED' || target.type === 'SET_LINEUP')) {
+      this.recomputeLiberoFromEvents(true);
+    }
     this.save();
+  }
+
+  private recomputeLiberoFromEvents(fallbackToInitial = false): void {
+    const activeEvents = this._events().filter((e) => e.status !== 'deleted');
+    let found = false;
+    let resolvedLibero: string | null = null;
+
+    for (const e of activeEvents) {
+      if (e.type === 'LIBERO_CHANGED') {
+        const payload = e['payload'] || {};
+        const lId = payload.liberoId !== undefined ? payload.liberoId : e['liberoId'];
+        resolvedLibero = lId || null;
+        found = true;
+      } else if (e.type === 'SET_LINEUP') {
+        const payload = e['payload'] || {};
+        const hasLiberoField =
+          payload.liberoId !== undefined || e['liberoId'] !== undefined;
+        if (hasLiberoField) {
+          const lId = payload.liberoId !== undefined ? payload.liberoId : e['liberoId'];
+          resolvedLibero = lId || null;
+          found = true;
+        }
+      }
+    }
+
+    if (found) {
+      this.setLiberoId(resolvedLibero);
+    } else if (fallbackToInitial) {
+      const initialLibero = this._initialLineup().find(
+        (e) => e.positionName === 'Libero' || e.slotIndex === 99
+      );
+      this.setLiberoId(initialLibero ? initialLibero.playerId : null);
+    }
   }
 
   public handleRemoteStatusUpdate(event: any): void {
@@ -1843,6 +1906,8 @@ export class LiveGameStateService {
       slotIndexA: payload.slotIndexA !== undefined ? payload.slotIndexA : event.slotIndexA,
       slotIndexB: payload.slotIndexB !== undefined ? payload.slotIndexB : event.slotIndexB,
       position: payload.positionName || payload.position || event.position,
+      slots: payload.slots !== undefined ? payload.slots : event.slots,
+      liberoId: payload.liberoId !== undefined ? payload.liberoId : event.liberoId,
       synced: event.synced !== undefined ? event.synced : !!event.id,
       status: event.status || 'active',
       gameTimeMs: event.gameTimeMs !== undefined ? event.gameTimeMs : payload.gameTimeMs,

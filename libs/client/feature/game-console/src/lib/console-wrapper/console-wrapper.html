@@ -156,13 +156,17 @@
           </div>
         }
  
-        <div class="flex gap-3 mt-1">
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-1">
           @if (stateService.matchResult()) {
             <ion-button size="small" color="danger" fill="solid" (click)="endGame()">
               <ion-icon name="stop-circle-outline" slot="start"></ion-icon>
               End Game
             </ion-button>
           } @else {
+            <ion-button size="small" color="primary" fill="outline" (click)="openVolleyballSetLineupModal('next-set')" [disabled]="isTransitioningPeriod()">
+              <ion-icon name="people-outline" slot="start"></ion-icon>
+              Edit Set {{ stateService.currentPeriod() + 1 }} Lineup
+            </ion-button>
             <ion-button size="small" color="warning" fill="solid" (click)="nextPeriod()" [disabled]="isTransitioningPeriod()">
               <ion-icon name="arrow-forward-outline" slot="start"></ion-icon>
               Start Next Set
@@ -233,6 +237,16 @@
                   {{ isVolleyballFocusActive() ? 'Focus: ' + volleyballFocusSummary() : 'Focus Mode' }}
                 </span>
               </button>
+              @if (!isVolleyballSinglePlayerFocus()) {
+                <button
+                  type="button"
+                  (click)="openVolleyballSetLineupModal('edit-current')"
+                  class="vb-focus-trigger"
+                >
+                  <ion-icon name="people-outline" class="text-sm shrink-0"></ion-icon>
+                  <span>Lineup</span>
+                </button>
+              }
             </div>
           } @else if (stateService.sportName() !== null) {
             <app-clock-display></app-clock-display>
@@ -515,7 +529,16 @@
           <ion-icon name="options-outline" class="text-sky-500 text-base shrink-0"></ion-icon>
           <span>Set {{ setNum }} started · Focus: <strong class="text-sky-600 dark:text-sky-300">{{ volleyballFocusSummary() }}</strong></span>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          @if (!isVolleyballSinglePlayerFocus()) {
+            <button
+              type="button"
+              (click)="openVolleyballSetLineupModal('edit-current')"
+              class="vb-banner-btn"
+            >
+              Edit Lineup
+            </button>
+          }
           <button
             type="button"
             (click)="openVolleyballFocusModal()"
@@ -721,8 +744,9 @@
                 <th class="py-2 text-center font-bold px-2">A</th>
                 <th class="py-2 text-center font-bold px-2">SE</th>
                 <th class="py-2 text-center font-bold px-2">D</th>
-                <th class="py-2 text-center font-bold px-2">B</th>
-                <th class="py-2 text-center font-bold pr-2">BT</th>
+                <th class="py-2 text-center font-bold px-2" title="Solo Blocks">SB</th>
+                <th class="py-2 text-center font-bold px-2" title="Block Assists">BA</th>
+                <th class="py-2 text-center font-bold pr-2" title="Block Touches">BT</th>
               </tr>
             </thead>
             <tbody>
@@ -778,6 +802,9 @@
                   </td>
                   <td class="py-2 text-center px-2 text-ap-text tabular-nums">
                     {{ stateService.playerStats()[player.id]?.blocks || 0 }}
+                  </td>
+                  <td class="py-2 text-center px-2 text-ap-text tabular-nums">
+                    {{ stateService.playerStats()[player.id]?.blockAssists || 0 }}
                   </td>
                   <td class="py-2 text-center pr-2 text-ap-text tabular-nums">
                     {{ stateService.playerStats()[player.id]?.blockTouches || 0 }}

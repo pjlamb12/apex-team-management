@@ -1,7 +1,7 @@
 import { Component, inject, computed, ViewChild, ElementRef, signal, effect } from '@angular/core';
 import { IonList, IonItem, IonLabel, IonButton, IonIcon, IonBadge, IonNote, IonListHeader, ToastController, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { arrowUndoOutline, footballOutline, starOutline, cardOutline, swapHorizontalOutline, helpOutline, shieldOutline, flagOutline, timeOutline, flashOutline, ribbonOutline, handRightOutline, closeCircleOutline, alertCircleOutline, syncOutline, addCircleOutline, removeCircleOutline, arrowForwardOutline, trashOutline, arrowDownCircleOutline, arrowUpCircleOutline, basketballOutline } from 'ionicons/icons';
+import { arrowUndoOutline, footballOutline, starOutline, cardOutline, swapHorizontalOutline, helpOutline, shieldOutline, flagOutline, timeOutline, flashOutline, ribbonOutline, handRightOutline, closeCircleOutline, alertCircleOutline, syncOutline, addCircleOutline, removeCircleOutline, arrowForwardOutline, trashOutline, arrowDownCircleOutline, arrowUpCircleOutline, basketballOutline, peopleOutline } from 'ionicons/icons';
 import { LiveGameStateService, GameEvent } from '../live-game-state.service';
 import { EventsService } from '@apex-team/client/data-access/team';
 import { firstValueFrom } from 'rxjs';
@@ -94,7 +94,8 @@ export class EventLogViewComponent {
       removeCircleOutline,
       arrowForwardOutline,
       trashOutline,
-      basketballOutline
+      basketballOutline,
+      peopleOutline
     });
 
     effect(() => {
@@ -143,11 +144,13 @@ export class EventLogViewComponent {
       case 'KILL': return 'flash-outline';
       case 'ACE': return 'ribbon-outline';
       case 'BLOCK': return 'shield-outline';
+      case 'BLOCK_ASSIST': return 'shield-outline';
       case 'BLOCK_TOUCH': return 'shield-outline';
       case 'DIG': return 'hand-right-outline';
       case 'SERVICE_ERROR': return 'close-circle-outline';
       case 'HITTING_ERROR': return 'alert-circle-outline';
       case 'POSITION_SWAP': return 'swap-horizontal-outline';
+      case 'SET_LINEUP': return 'people-outline';
       case 'COURT_ROTATE': return 'sync-outline';
       case 'POINT_WON': return 'add-circle-outline';
       case 'POINT_LOST': return 'remove-circle-outline';
@@ -201,11 +204,13 @@ export class EventLogViewComponent {
       case 'KILL': return 'success';
       case 'ACE': return 'success';
       case 'BLOCK': return 'primary';
+      case 'BLOCK_ASSIST': return 'secondary';
       case 'BLOCK_TOUCH': return 'medium';
       case 'DIG': return 'secondary';
       case 'SERVICE_ERROR': return 'warning';
       case 'HITTING_ERROR': return 'danger';
       case 'POSITION_SWAP': return 'medium';
+      case 'SET_LINEUP': return 'tertiary';
       case 'COURT_ROTATE': return 'primary';
       case 'POINT_WON': return 'success';
       case 'POINT_LOST': return 'danger';

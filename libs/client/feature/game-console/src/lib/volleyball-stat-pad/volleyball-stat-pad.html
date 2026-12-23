@@ -29,7 +29,8 @@
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-ap-muted pt-1 border-t border-emerald-500/20">
           <span><strong class="text-emerald-500">K:</strong> {{ stats.kills }}</span>
           <span><strong class="text-amber-500">A:</strong> {{ stats.aces }}</span>
-          <span><strong class="text-sky-500">B:</strong> {{ stats.blocks }}</span>
+          <span><strong class="text-sky-500">SB:</strong> {{ stats.blocks }}</span>
+          <span><strong class="text-teal-500">BA:</strong> {{ stats.blockAssists ?? 0 }}</span>
           <span><strong class="text-blue-500">D:</strong> {{ stats.digs }}</span>
           <span><strong class="text-indigo-400">Ast:</strong> {{ stats.assists }}</span>
           <span><strong class="text-purple-400">Pass:</strong> {{ stats.passAvg }}</span>
@@ -474,18 +475,28 @@
       <div class="text-[10px] font-black uppercase tracking-wider text-ap-muted mb-1 px-1">
         Defense
       </div>
-      <div class="grid grid-cols-3 gap-1.5">
+      <div class="grid grid-cols-2 gap-1.5">
         <button
           type="button"
-          (click)="handleKeypadPress('BLOCK', 'BLOCK (+Pt)')"
+          (click)="handleKeypadPress('BLOCK', 'Solo Block (+Pt)')"
           class="keypad-btn bg-emerald-600 hover:bg-emerald-500 text-white"
           [class.min-h-[48px]]="isSinglePlayerMode()"
           [class.armed-active]="isStatArmed('BLOCK')"
         >
-          <span class="text-xs font-black">BLOCK</span>
+          <span class="text-xs font-black">SOLO BLK</span>
           @if (!isPracticeMode()) {
             <span class="text-[9px] font-black text-emerald-200 ml-1 bg-emerald-800/60 px-1 py-0.5 rounded">+Pt</span>
           }
+        </button>
+
+        <button
+          type="button"
+          (click)="handleKeypadPress('BLOCK_ASSIST', 'Block Assist')"
+          class="keypad-btn bg-teal-600 hover:bg-teal-500 text-white"
+          [class.min-h-[48px]]="isSinglePlayerMode()"
+          [class.armed-active]="isStatArmed('BLOCK_ASSIST')"
+        >
+          <span class="text-xs font-black">BLK AST</span>
         </button>
 
         <button

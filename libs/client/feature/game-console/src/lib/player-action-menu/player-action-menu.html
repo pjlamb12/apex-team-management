@@ -60,10 +60,11 @@
     <!-- Defense Group -->
     <div class="px-4 py-2 flex flex-col gap-2">
       <span class="text-[10px] font-black uppercase tracking-widest text-ap-muted">Defense</span>
-      <div class="flex gap-2">
-        <ion-button fill="outline" size="small" class="flex-1 text-[10px] font-bold m-0" (click)="selectAction('BLOCK')">Block</ion-button>
-        <ion-button fill="outline" size="small" class="flex-1 text-[10px] font-bold m-0" (click)="selectAction('BLOCK_TOUCH')">Touch</ion-button>
-        <ion-button fill="outline" size="small" class="flex-1 text-[10px] font-bold m-0" (click)="selectAction('DIG')">Dig</ion-button>
+      <div class="grid grid-cols-2 gap-1.5">
+        <ion-button fill="outline" size="small" class="text-[10px] font-bold m-0" (click)="selectAction('BLOCK')">Solo Blk</ion-button>
+        <ion-button fill="outline" size="small" color="secondary" class="text-[10px] font-bold m-0" (click)="selectAction('BLOCK_ASSIST')">Blk Ast</ion-button>
+        <ion-button fill="outline" size="small" class="text-[10px] font-bold m-0" (click)="selectAction('BLOCK_TOUCH')">Touch</ion-button>
+        <ion-button fill="outline" size="small" class="text-[10px] font-bold m-0" (click)="selectAction('DIG')">Dig</ion-button>
       </div>
     </div>
   } @else {

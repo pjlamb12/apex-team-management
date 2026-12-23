@@ -7,6 +7,7 @@ export * from './lib/volleyball-court-view/volleyball-court-view';
 export { VolleyballStatPadComponent, type LockedPlayerStatSummary } from './lib/volleyball-stat-pad/volleyball-stat-pad';
 export * from './lib/volleyball-focus-modal/volleyball-focus.model';
 export * from './lib/volleyball-focus-modal/volleyball-focus-modal';
+export * from './lib/volleyball-set-lineup-modal/volleyball-set-lineup-modal';
 export * from './lib/shootout-scorecard/shootout-scorecard';
 export * from './lib/event-sync.service';
 export * from './lib/basketball-court-view/basketball-court-view';

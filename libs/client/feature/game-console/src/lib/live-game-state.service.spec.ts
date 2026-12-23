@@ -1117,6 +1117,8 @@ describe('LiveGameStateService', () => {
         { type: 'KILL', playerId: 'p2', period: 1, timestamp: 1 },
         { type: 'ACE', playerId: 'p1', period: 1, timestamp: 2 },
         { type: 'BLOCK', playerId: 'p3', period: 1, timestamp: 3 },
+        { type: 'BLOCK_ASSIST', playerId: 'p2', period: 1, timestamp: 3.5 },
+        { type: 'BLOCK_ASSIST', playerId: 'p3', period: 1, timestamp: 3.6 },
         { type: 'POINT_WON', period: 1, timestamp: 4 },
         { type: 'SERVICE_ERROR', playerId: 'p1', period: 1, timestamp: 5 },
         { type: 'HITTING_ERROR', playerId: 'p2', period: 1, timestamp: 6 },
@@ -1126,11 +1128,15 @@ describe('LiveGameStateService', () => {
         { type: 'POINT_LOST', period: 1, timestamp: 9 },
       ]);
 
-      // Team points: KILL (1) + ACE (1) + BLOCK (1) + POINT_WON (1) = 4
+      // Team points: KILL (1) + ACE (1) + BLOCK (1) + POINT_WON (1) = 4 (BLOCK_ASSIST does not add points)
       // Opponent points: SERVICE_ERROR (1) + HITTING_ERROR (1) + SET_ERROR (1) + SERVE_RECEIVE 0 (1) [not overpass] + POINT_LOST (1) = 5
       expect(service.score()).toEqual({ team: 4, opponent: 5 });
       expect(service.playerStats()['p2'].passCount).toBe(2);
       expect(service.playerStats()['p2'].overpasses).toBe(1);
+      expect(service.playerStats()['p3'].blocks).toBe(1);
+      expect(service.playerStats()['p3'].blockAssists).toBe(1);
+      expect(service.playerStats()['p2'].blockAssists).toBe(1);
+      expect(service.statsSummary().blockAssists).toBe(2);
     });
 
     it('should undo atomic batch of POSITION_SWAP events in single undoLastEvent', () => {
@@ -1172,6 +1178,56 @@ describe('LiveGameStateService', () => {
       expect(swappedOut).toBe(true);
       expect(service.activePlayers().some(p => p.id === 'p4')).toBe(false);
       expect(service.activePlayers().some(p => p.id === 'p3')).toBe(true);
+    });
+
+    it('should update active players, roles, and libero via SET_LINEUP without mutating initialLineup, and support undo', () => {
+      service.initialize(eventId, vballLineup, teamId, 6, undefined, 'Volleyball');
+      service.setLiberoId('p4');
+
+      // In Set 1, p3 starts as Middle Blocker in slot 4
+      expect(service.activePlayers().find(p => p.id === 'p3')?.preferredPosition).toBe('Middle Blocker');
+
+      // Advance to Set 2 and move p3 to Outside Hitter (slot 1) while p2 becomes Middle Blocker in back row (slot 5)
+      service.pushEvent({
+        type: 'SET_LINEUP',
+        period: 2,
+        timestamp: 500,
+        minuteOccurred: 0,
+        slots: [
+          { slotIndex: 0, playerId: 'p1', positionName: 'Setter' },
+          { slotIndex: 1, playerId: 'p3', positionName: 'Outside Hitter' },
+          { slotIndex: 5, playerId: 'p2', positionName: 'Middle Blocker' },
+        ],
+        liberoId: 'p4',
+      } as any);
+
+      // Set 2 active players reflect new positions and zones
+      const p3Active = service.activePlayers().find(p => p.id === 'p3');
+      const p2Active = service.activePlayers().find(p => p.id === 'p2');
+      expect(p3Active?.slotIndex).toBe(1);
+      expect(p3Active?.preferredPosition).toBe('Outside Hitter');
+      expect(p2Active?.slotIndex).toBe(5);
+      expect(p2Active?.preferredPosition).toBe('Middle Blocker');
+
+      // Set 1 initialLineup remains intact
+      const initialP3 = service.initialLineup().find(e => e.playerId === 'p3');
+      expect(initialP3?.slotIndex).toBe(4);
+      expect(initialP3?.player.preferredPosition).toBe('Middle Blocker');
+
+      // quickLiberoSwap should now detect p2 (new Middle Blocker in back row slot 5), NOT p3
+      const swapped = service.quickLiberoSwap();
+      expect(swapped).toBe(true);
+      expect(service.activePlayers().some(p => p.id === 'p4')).toBe(true);
+      expect(service.activePlayers().some(p => p.id === 'p2')).toBe(false);
+      expect(service.activePlayers().some(p => p.id === 'p3')).toBe(true);
+
+      // Undo the libero swap, then undo SET_LINEUP -> restores Set 1 roles and zones
+      service.undoLastEvent();
+      const undone = service.undoLastEvent();
+      expect(undone?.type).toBe('SET_LINEUP');
+      const restoredP3 = service.activePlayers().find(p => p.id === 'p3');
+      expect(restoredP3?.slotIndex).toBe(4);
+      expect(restoredP3?.preferredPosition).toBe('Middle Blocker');
     });
   });
 });

@@ -172,6 +172,7 @@ describe('VolleyballStatPadComponent', () => {
       kills: 4,
       aces: 1,
       blocks: 2,
+      blockAssists: 3,
       digs: 5,
       assists: 0,
       passAvg: '2.50',
@@ -185,6 +186,8 @@ describe('VolleyballStatPadComponent', () => {
     // Banner & single-player score controls should render
     const banner = fixture.nativeElement.querySelector('.locked-player-banner');
     expect(banner?.textContent).toContain('Jordan Larson');
+    expect(banner?.textContent).toContain('SB: 2');
+    expect(banner?.textContent).toContain('BA: 3');
     expect(banner?.textContent).toContain('2.50');
     expect(fixture.nativeElement.querySelector('.single-player-score-controls')?.textContent).toContain('+ Pt Us (Team)');
 

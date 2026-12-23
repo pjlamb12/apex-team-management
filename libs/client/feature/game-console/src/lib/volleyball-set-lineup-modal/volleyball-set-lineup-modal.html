@@ -1,0 +1,143 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Set {{ setNumber }} Lineup &amp; Roles</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cancel()" aria-label="Close">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="vb-lineup-content">
+  <div class="vb-lineup-body">
+    <!-- Summary & Quick Actions -->
+    <div class="vb-lineup-toolbar">
+      <div class="vb-lineup-summary">
+        <div class="vb-lineup-summary-title">
+          <ion-icon name="people-outline"></ion-icon>
+          <span>Starting 6 ({{ assignedCount() }}/6)</span>
+        </div>
+        <div class="vb-lineup-summary-sub">{{ rotationSummary() }}</div>
+      </div>
+
+      <div class="vb-lineup-actions">
+        <button type="button" class="vb-action-btn is-rotate" (click)="rotateClockwise()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          <span>Rotate</span>
+        </button>
+        @if (hasInitialLineup()) {
+          <button type="button" class="vb-action-btn" (click)="resetToSet1()">
+            <ion-icon name="arrow-back-outline"></ion-icon>
+            <span>Set 1 Lineup</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Designated Libero Card -->
+    <div class="vb-libero-card">
+      <div class="vb-libero-header">
+        <ion-icon name="shield-outline"></ion-icon>
+        <span>Designated Libero (Set {{ setNumber }})</span>
+      </div>
+      <select
+        class="vb-select"
+        [value]="liberoId() || ''"
+        (change)="onLiberoChange($event)"
+        aria-label="Designated Libero"
+      >
+        <option value="">None</option>
+        @for (player of sortedRoster(); track player.id) {
+          <option [value]="player.id" [selected]="liberoId() === player.id">
+            {{ formatPlayerLabel(player) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <!-- Starting 6 Zone Grid (Court-facing: FL, FM, FR / BL, BM, BR) -->
+    <div class="vb-zones-grid">
+      @for (card of orderedCards(); track card.meta.slotIndex) {
+        <div
+          class="vb-zone-card"
+          [class.is-front-row]="card.meta.isFrontRow"
+          [class.is-server]="card.meta.isServer"
+        >
+          <div class="vb-zone-card-header">
+            <div class="vb-zone-header-top">
+              <span class="vb-zone-pill">{{ card.meta.short }}</span>
+              @if (card.meta.isServer) {
+                <span class="vb-server-badge">SERVER</span>
+              } @else {
+                <span class="vb-row-tag" [class.front]="card.meta.isFrontRow">
+                  {{ card.meta.row }}
+                </span>
+              }
+            </div>
+            <div class="vb-zone-label">{{ card.meta.label }}</div>
+          </div>
+
+          <div class="vb-field-group">
+            <label class="vb-field-label" [for]="'vb-player-' + card.meta.slotIndex">Player</label>
+            <select
+              class="vb-select"
+              [id]="'vb-player-' + card.meta.slotIndex"
+              [value]="card.slot.playerId || ''"
+              (change)="onPlayerChange(card.meta.slotIndex, $event)"
+              [attr.aria-label]="card.meta.label + ' Player'"
+            >
+              <option value="">-- Unassigned --</option>
+              @for (player of sortedRoster(); track player.id) {
+                <option [value]="player.id" [selected]="card.slot.playerId === player.id">
+                  {{ formatPlayerLabel(player) }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="vb-field-group">
+            <label class="vb-field-label" [for]="'vb-role-' + card.meta.slotIndex">Position / Role</label>
+            <select
+              class="vb-select vb-select-role"
+              [id]="'vb-role-' + card.meta.slotIndex"
+              [value]="card.slot.positionName"
+              (change)="onPositionChange(card.meta.slotIndex, $event)"
+              [attr.aria-label]="card.meta.label + ' Position'"
+            >
+              @for (pos of availablePositions(); track pos) {
+                <option [value]="pos" [selected]="card.slot.positionName === pos">
+                  {{ pos }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Bench Preview -->
+    @if (benchPreview().length > 0) {
+      <div class="vb-bench-preview">
+        <div class="vb-bench-title">On Bench ({{ benchPreview().length }})</div>
+        <div class="vb-bench-chips">
+          @for (player of benchPreview(); track player.id) {
+            <span class="vb-bench-chip">{{ formatPlayerLabel(player) }}</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <div class="vb-lineup-footer">
+      <ion-button fill="clear" color="medium" (click)="cancel()">Cancel</ion-button>
+      <ion-button fill="solid" color="primary" [disabled]="!canSave()" (click)="confirm()">
+        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+        {{ mode === 'next-set' ? 'Save & Start Set ' + setNumber : 'Save Set ' + setNumber + ' Lineup' }}
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

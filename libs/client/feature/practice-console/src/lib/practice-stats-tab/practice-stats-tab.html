@@ -160,7 +160,8 @@
               <th class="py-2 text-center font-bold px-2">Pct</th>
               <th class="py-2 text-center font-bold px-2">A</th>
               <th class="py-2 text-center font-bold px-2">SE</th>
-              <th class="py-2 text-center font-bold px-2">B</th>
+              <th class="py-2 text-center font-bold px-2" title="Solo Blocks">SB</th>
+              <th class="py-2 text-center font-bold px-2" title="Block Assists">BA</th>
               <th class="py-2 text-center font-bold px-2">D</th>
               <th class="py-2 text-center font-bold px-2">S.Ast</th>
               <th class="py-2 text-center font-bold px-2">P.Cnt</th>
@@ -188,6 +189,7 @@
                 <td class="py-2 text-center px-2 text-amber-500 font-semibold tabular-nums">{{ ps?.aces || 0 }}</td>
                 <td class="py-2 text-center px-2 text-red-500 tabular-nums">{{ ps?.serviceErrors || 0 }}</td>
                 <td class="py-2 text-center px-2 text-emerald-500 font-semibold tabular-nums">{{ ps?.blocks || 0 }}</td>
+                <td class="py-2 text-center px-2 text-teal-500 font-semibold tabular-nums">{{ ps?.blockAssists || 0 }}</td>
                 <td class="py-2 text-center px-2 text-blue-500 font-semibold tabular-nums">{{ ps?.digs || 0 }}</td>
                 <td class="py-2 text-center px-2 text-ap-text tabular-nums">{{ ps?.setAssists || 0 }}</td>
                 <td class="py-2 text-center px-2 text-ap-text tabular-nums">{{ ps?.passCount || 0 }}</td>

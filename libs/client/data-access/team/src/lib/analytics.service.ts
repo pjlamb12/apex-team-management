@@ -21,6 +21,7 @@ export interface PlayerPerformanceMetrics {
   kills?: number;
   aces?: number;
   blocks?: number;
+  blockAssists?: number;
   digs?: number;
   serviceErrors?: number;
   hittingErrors?: number;
@@ -79,6 +80,7 @@ export interface PlayerHistoryEntry {
   kills?: number;
   aces?: number;
   blocks?: number;
+  blockAssists?: number;
   digs?: number;
   serviceErrors?: number;
   hittingErrors?: number;
@@ -117,6 +119,7 @@ export interface PlayerProfileAnalytics {
   totalKills?: number;
   totalAces?: number;
   totalBlocks?: number;
+  totalBlockAssists?: number;
   totalDigs?: number;
   totalServiceErrors?: number;
   totalHittingErrors?: number;

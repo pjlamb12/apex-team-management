@@ -164,6 +164,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         serviceErrors: number;
         serveAttempts: number;
         blocks: number;
+        blockAssists: number;
         blockTouches: number;
         digs: number;
       }
@@ -195,6 +196,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
           serviceErrors: 0,
           serveAttempts: 0,
           blocks: 0,
+          blockAssists: 0,
           blockTouches: 0,
           digs: 0,
         };
@@ -228,6 +230,8 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
         stats[pid].serviceErrors++;
       } else if (type === 'BLOCK') {
         stats[pid].blocks++;
+      } else if (type === 'BLOCK_ASSIST') {
+        stats[pid].blockAssists++;
       } else if (type === 'BLOCK_TOUCH') {
         stats[pid].blockTouches++;
       } else if (type === 'DIG') {
@@ -248,6 +252,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       kills: ps?.kills || 0,
       aces: ps?.aces || 0,
       blocks: ps?.blocks || 0,
+      blockAssists: ps?.blockAssists || 0,
       digs: ps?.digs || 0,
       assists: ps?.setAssists || 0,
       passAvg: passCount > 0 ? (passScoreSum / passCount).toFixed(2) : '-',
@@ -431,6 +436,7 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       case 'ACE':
       case 'SET_ASSIST':
       case 'BLOCK':
+      case 'BLOCK_ASSIST':
       case 'DIG':
         return 'success';
       case 'HITTING_ERROR':
@@ -624,7 +630,9 @@ export class PracticeStatsTab implements OnInit, OnDestroy, AfterViewInit {
       case 'SERVICE_ERROR':
         return 'Service Error';
       case 'BLOCK':
-        return 'Block';
+        return 'Solo Block';
+      case 'BLOCK_ASSIST':
+        return 'Block Assist';
       case 'BLOCK_TOUCH':
         return 'Block Touch';
       case 'DIG':

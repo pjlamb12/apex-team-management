@@ -37,6 +37,7 @@ export interface LockedPlayerStatSummary {
   kills: number;
   aces: number;
   blocks: number;
+  blockAssists?: number;
   digs: number;
   assists: number;
   passAvg: string;

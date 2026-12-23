@@ -25,6 +25,7 @@ export interface PlayerPerformanceMetrics {
   kills?: number;
   aces?: number;
   blocks?: number;
+  blockAssists?: number;
   digs?: number;
   serviceErrors?: number;
   hittingErrors?: number;
@@ -258,6 +259,11 @@ export class PerformanceMetricsService {
         if (playerId && metricsMap[playerId]) {
           metricsMap[playerId].blocks = (metricsMap[playerId].blocks || 0) + 1;
         }
+      } else if (ge.eventType === 'BLOCK_ASSIST') {
+        const playerId = payload.playerId;
+        if (playerId && metricsMap[playerId]) {
+          metricsMap[playerId].blockAssists = (metricsMap[playerId].blockAssists || 0) + 1;
+        }
       } else if (ge.eventType === 'DIG') {
         const playerId = payload.playerId;
         if (playerId && metricsMap[playerId]) {
@@ -410,6 +416,7 @@ export class PerformanceMetricsService {
       kills: 0,
       aces: 0,
       blocks: 0,
+      blockAssists: 0,
       digs: 0,
       serviceErrors: 0,
       hittingErrors: 0,

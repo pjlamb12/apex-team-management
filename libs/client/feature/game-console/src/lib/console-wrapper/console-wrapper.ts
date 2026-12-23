@@ -46,6 +46,7 @@ import {
   arrowUndoOutline,
   optionsOutline,
   closeOutline,
+  peopleOutline,
 } from 'ionicons/icons';
 import { Haptics, NotificationType, ImpactStyle } from '@capacitor/haptics';
 import { LiveClockService } from '../live-clock.service';
@@ -60,6 +61,10 @@ import { SoccerPitchViewComponent } from '../soccer-pitch-view/soccer-pitch-view
 import { VolleyballRotationStripComponent } from '../volleyball-rotation-strip/volleyball-rotation-strip';
 import { VolleyballStatPadComponent, LockedPlayerStatSummary } from '../volleyball-stat-pad/volleyball-stat-pad';
 import { VolleyballFocusModalComponent } from '../volleyball-focus-modal/volleyball-focus-modal';
+import {
+  VolleyballSetLineupModalComponent,
+  VolleyballSetLineupResult,
+} from '../volleyball-set-lineup-modal/volleyball-set-lineup-modal';
 import {
   ALL_VOLLEYBALL_SECTIONS,
   DEFAULT_VOLLEYBALL_FOCUS,
@@ -168,6 +173,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       kills: stats?.kills || 0,
       aces: stats?.aces || 0,
       blocks: stats?.blocks || 0,
+      blockAssists: stats?.blockAssists || 0,
       digs: stats?.digs || 0,
       assists: stats?.assists || 0,
       passAvg: passCount > 0 ? (passScoreSum / passCount).toFixed(2) : '-',
@@ -514,6 +520,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       arrowUndoOutline,
       optionsOutline,
       closeOutline,
+      peopleOutline,
     });
 
     // Restore saved Volleyball Focus Mode for the current event
@@ -1611,6 +1618,58 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
     if (role === 'confirm' && data) {
       this.setVolleyballFocus(data);
     }
+  }
+
+  protected async openVolleyballSetLineupModal(
+    mode: 'next-set' | 'edit-current' = 'edit-current'
+  ): Promise<void> {
+    const targetSetNumber =
+      mode === 'next-set'
+        ? this.stateService.currentPeriod() + 1
+        : this.stateService.currentPeriod();
+
+    const modal = await this.modalCtrl.create({
+      component: VolleyballSetLineupModalComponent,
+      cssClass: 'vb-set-lineup-modal',
+      componentProps: {
+        setNumber: targetSetNumber,
+        mode,
+        rosterPlayers: this.volleyballRosterPlayers(),
+        currentActivePlayers: this.stateService.activePlayers(),
+        initialLineup: this.stateService.initialLineup(),
+        currentLiberoId: this.stateService.liberoId(),
+        positionTypes: this.team()?.sport?.positionTypes ?? [],
+      },
+    });
+
+    await modal.present();
+    const { data, role } = await modal.onDidDismiss<VolleyballSetLineupResult>();
+    if (role !== 'confirm' || !data || !data.slots || data.slots.length === 0) {
+      return;
+    }
+
+    if (mode === 'next-set') {
+      await this.executeNextPeriod();
+    }
+
+    const now = Date.now() + 2;
+    this.stateService.pushEvent({
+      type: 'SET_LINEUP',
+      timestamp: now,
+      minuteOccurred: this.clockService.currentMinute(),
+      gameTimeMs: this.clockService.elapsedMs(),
+      period: this.stateService.currentPeriod(),
+      slots: data.slots,
+      liberoId: data.liberoId,
+      payload: {
+        slots: data.slots,
+        liberoId: data.liberoId,
+      },
+    });
+
+    this.stateService.clearStagedSubs();
+    this.selectedPlayerId.set(null);
+    this.actionPlayer.set(null);
   }
 
   protected setVolleyballFocus(config: VolleyballFocusConfig): void {

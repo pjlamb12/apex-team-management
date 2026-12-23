@@ -583,3 +583,17 @@ html.dark .offline-badge {
 html.dark .syncing-badge {
   color: #38bdf8 !important;
 }
+
+ion-modal.vb-set-lineup-modal {
+  @media (min-width: 640px) {
+    --width: min(92vw, 680px);
+    --max-width: 680px;
+    --height: min(90vh, 800px);
+  }
+
+  @media (min-width: 960px) {
+    --width: min(92vw, 900px);
+    --max-width: 900px;
+    --height: min(90vh, 760px);
+  }
+}
