@@ -34,7 +34,9 @@
           ></ion-icon>
  
           <ion-label>
-            <h3 class="font-bold">{{ event.type.split('_').join(' ') }}</h3>
+            <h3 class="font-bold">
+              {{ event.type === 'BLOCK' && stateService.sportName() === 'Volleyball' ? 'SOLO BLOCK' : event.type.split('_').join(' ') }}
+            </h3>
             @if (event.type === 'SUB') {
               <p>
                 @if ((event.playerIdIn || event.payload?.inPlayerId) && (event.playerIdOut || event.payload?.outPlayerId)) {
@@ -44,6 +46,10 @@
                 } @else if (event.playerIdIn || event.payload?.inPlayerId) {
                   {{ getPlayerName(event.playerIdIn || event.payload?.inPlayerId) }} <ion-icon name="arrow-up-circle-outline" color="success"></ion-icon> Subbed on
                 }
+              </p>
+            } @else if (event.type === 'SET_LINEUP') {
+              <p>
+                Set {{ event.period || event.payload?.period || 1 }} lineup &amp; roles updated
               </p>
             } @else if (event.type === 'POSITION_SWAP') {
               <p>

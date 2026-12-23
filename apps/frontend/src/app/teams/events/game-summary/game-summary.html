@@ -381,10 +381,17 @@
                 </div>
                 <!-- Divider Line -->
                 <div class="h-px bg-ap-border/60"></div>
-                <!-- Blocks Row -->
+                <!-- Solo Blocks Row -->
                 <div class="flex justify-between items-center py-1">
-                  <span class="text-[10px] font-black text-ap-muted uppercase tracking-widest">Blocks</span>
+                  <span class="text-[10px] font-black text-ap-muted uppercase tracking-widest">Solo Blocks</span>
                   <span class="text-2xl font-black text-blue-500">{{ statsSummary().blocks }}</span>
+                </div>
+                <!-- Divider Line -->
+                <div class="h-px bg-ap-border/60"></div>
+                <!-- Block Assists Row -->
+                <div class="flex justify-between items-center py-1">
+                  <span class="text-[10px] font-black text-ap-muted uppercase tracking-widest">Block Assists</span>
+                  <span class="text-2xl font-black text-teal-500">{{ statsSummary().blockAssists }}</span>
                 </div>
                 <!-- Divider Line -->
                 <div class="h-px bg-ap-border/60"></div>
@@ -866,7 +873,8 @@
                         <th class="px-4 py-4 text-center font-black">Aces</th>
                         <th class="px-4 py-4 text-center font-black">Serv Err</th>
                         <th class="px-4 py-4 text-center font-black">Digs</th>
-                        <th class="px-4 py-4 text-center font-black">Blocks</th>
+                        <th class="px-4 py-4 text-center font-black">Solo Blk</th>
+                        <th class="px-4 py-4 text-center font-black">Blk Ast</th>
                         <th class="px-4 py-4 text-center font-black">SR Passes</th>
                         <th class="px-6 py-4 text-center font-black">Avg SR Rating</th>
                       </tr>
@@ -893,6 +901,7 @@
                           <td class="px-4 py-4 whitespace-nowrap text-center text-amber-500">{{ row.serviceErrors }}</td>
                           <td class="px-4 py-4 whitespace-nowrap text-center">{{ row.digs }}</td>
                           <td class="px-4 py-4 whitespace-nowrap text-center">{{ row.blocks }}</td>
+                          <td class="px-4 py-4 whitespace-nowrap text-center text-teal-500">{{ row.blockAssists }}</td>
                           <td class="px-4 py-4 whitespace-nowrap text-center">{{ row.passes }}</td>
                           <td class="px-6 py-4 whitespace-nowrap text-center font-bold">
                             {{ row.passes > 0 ? (row.averagePassRating | number:'1.2-2') : '-' }}
@@ -900,7 +909,7 @@
                         </tr>
                       } @empty {
                         <tr>
-                          <td colspan="11" class="px-6 py-8 text-center text-ap-muted italic">
+                          <td colspan="13" class="px-6 py-8 text-center text-ap-muted italic">
                             No player roster or game events recorded.
                           </td>
                         </tr>
@@ -1186,13 +1195,17 @@
                         <div class="flex items-center justify-between">
                           <div>
                             <div class="font-bold text-ap-text leading-tight">
-                              {{ event.eventType.split('_').join(' ') }}
+                              {{ event.eventType === 'BLOCK' && sportName() === 'Volleyball' ? 'SOLO BLOCK' : event.eventType.split('_').join(' ') }}
                               @if (event.eventType === 'SUB') {
                                 <span class="text-blue-400 font-normal block text-xs mt-0.5">
                                   In: {{ getPlayerName(event.payload?.inPlayerId) }} | Out: {{ getPlayerName(event.payload?.outPlayerId) }}
                                   @if (event.payload?.positionName) {
                                     <ion-badge color="primary" mode="ios" class="text-[8px] px-1 py-0 ml-1">{{ event.payload?.positionName }}</ion-badge>
                                   }
+                                </span>
+                              } @else if (event.eventType === 'SET_LINEUP') {
+                                <span class="text-purple-400 font-normal block text-xs mt-0.5">
+                                  Set {{ event.period ?? event.payload?.period ?? 1 }} starting lineup &amp; roles updated
                                 </span>
                               } @else if (event.eventType === 'POSITION_SWAP') {
                                 <span class="text-indigo-400 font-normal block text-xs mt-0.5">
@@ -1286,7 +1299,11 @@
                                 </span>
                               } @else if (event.eventType === 'BLOCK') {
                                 <span class="text-indigo-400 font-normal block text-xs mt-0.5">
-                                  🛑 Block by {{ getPlayerDisplayName(event.payload?.playerId || event.playerId) }}
+                                  🛑 {{ sportName() === 'Volleyball' ? 'Solo Block' : 'Block' }} by {{ getPlayerDisplayName(event.payload?.playerId || event.playerId) }}
+                                </span>
+                              } @else if (event.eventType === 'BLOCK_ASSIST') {
+                                <span class="text-teal-400 font-normal block text-xs mt-0.5">
+                                  🛡️ Block Assist by {{ getPlayerDisplayName(event.payload?.playerId || event.playerId) }}
                                 </span>
                               } @else if (event.eventType === 'STEAL') {
                                 <span class="text-emerald-400 font-normal block text-xs mt-0.5">
@@ -1384,7 +1401,8 @@
                   <ion-select-option value="SUB">Substitution (SUB)</ion-select-option>
                   <ion-select-option value="KILL">Kill (KILL)</ion-select-option>
                   <ion-select-option value="ACE">Ace (ACE)</ion-select-option>
-                  <ion-select-option value="BLOCK">Block (BLOCK)</ion-select-option>
+                  <ion-select-option value="BLOCK">Solo Block (SB)</ion-select-option>
+                  <ion-select-option value="BLOCK_ASSIST">Block Assist (BA)</ion-select-option>
                   <ion-select-option value="DIG">Dig (DIG)</ion-select-option>
                   <ion-select-option value="SERVICE_ERROR">Service Error</ion-select-option>
                   <ion-select-option value="HITTING_ERROR">Hitting Error</ion-select-option>
@@ -1601,7 +1619,7 @@
                 }
               </ion-select>
             </ion-item>
-          } @else if ((!isCreateMode() && (editEvent()?.playerId || editEvent()?.payload?.playerId || editEvent()?.payload?.assistorId || editEvent()?.eventType === 'ASSIST' || ['KILL', 'ACE', 'BLOCK', 'DIG', 'SERVICE_ERROR', 'HITTING_ERROR', 'POINT_WON', 'POINT_LOST', 'MADE_1PT', 'MISSED_1PT', 'MISSED_2PT', 'MISSED_3PT', 'REBOUND_OFFENSIVE', 'REBOUND_DEFENSIVE', 'STEAL', 'TURNOVER', 'FOUL'].includes(editEvent()?.eventType))) || (isCreateMode() && ['ASSIST', 'SHOT', 'YELLOW_CARD', 'RED_CARD', 'KILL', 'ACE', 'BLOCK', 'DIG', 'SERVICE_ERROR', 'HITTING_ERROR', 'POINT_WON', 'POINT_LOST', 'MADE_1PT', 'MISSED_1PT', 'MISSED_2PT', 'MISSED_3PT', 'REBOUND_OFFENSIVE', 'REBOUND_DEFENSIVE', 'STEAL', 'TURNOVER', 'FOUL'].includes(createEventType()))) {
+          } @else if ((!isCreateMode() && (editEvent()?.playerId || editEvent()?.payload?.playerId || editEvent()?.payload?.assistorId || editEvent()?.eventType === 'ASSIST' || ['KILL', 'ACE', 'BLOCK', 'BLOCK_ASSIST', 'DIG', 'SERVICE_ERROR', 'HITTING_ERROR', 'POINT_WON', 'POINT_LOST', 'MADE_1PT', 'MISSED_1PT', 'MISSED_2PT', 'MISSED_3PT', 'REBOUND_OFFENSIVE', 'REBOUND_DEFENSIVE', 'STEAL', 'TURNOVER', 'FOUL'].includes(editEvent()?.eventType))) || (isCreateMode() && ['ASSIST', 'SHOT', 'YELLOW_CARD', 'RED_CARD', 'KILL', 'ACE', 'BLOCK', 'BLOCK_ASSIST', 'DIG', 'SERVICE_ERROR', 'HITTING_ERROR', 'POINT_WON', 'POINT_LOST', 'MADE_1PT', 'MISSED_1PT', 'MISSED_2PT', 'MISSED_3PT', 'REBOUND_OFFENSIVE', 'REBOUND_DEFENSIVE', 'STEAL', 'TURNOVER', 'FOUL'].includes(createEventType()))) {
             <!-- General Player -->
             <ion-item class="bg-ap-surface rounded-lg">
               <ion-label position="stacked" class="font-bold text-xs uppercase tracking-widest text-ap-muted mb-2">Player</ion-label>

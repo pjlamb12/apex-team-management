@@ -84,8 +84,14 @@
             </ion-card>
             <ion-card class="m-0 border border-ap-border shadow-none bg-ap-surface rounded-2xl">
               <ion-card-content class="flex flex-col items-center py-4">
-                <div class="text-[10px] font-black uppercase tracking-widest text-ap-muted mb-1 summary-label">Blocks</div>
+                <div class="text-[10px] font-black uppercase tracking-widest text-ap-muted mb-1 summary-label">Solo Blocks</div>
                 <div class="text-2xl font-black text-blue-500 summary-value">{{ p.totalBlocks || 0 }}</div>
+              </ion-card-content>
+            </ion-card>
+            <ion-card class="m-0 border border-ap-border shadow-none bg-ap-surface rounded-2xl">
+              <ion-card-content class="flex flex-col items-center py-4">
+                <div class="text-[10px] font-black uppercase tracking-widest text-ap-muted mb-1 summary-label">Block Assists</div>
+                <div class="text-2xl font-black text-teal-500 summary-value">{{ p.totalBlockAssists || 0 }}</div>
               </ion-card-content>
             </ion-card>
             <ion-card class="m-0 border border-ap-border shadow-none bg-ap-surface rounded-2xl">
@@ -572,7 +578,10 @@
                                    <ion-badge color="warning" mode="ios" class="text-[8px] px-2 py-0.5 font-bold">A: {{ h.aces }}</ion-badge>
                                  }
                                  @if ((h.blocks ?? 0) > 0) {
-                                   <ion-badge color="primary" mode="ios" class="text-[8px] px-2 py-0.5 font-bold">B: {{ h.blocks }}</ion-badge>
+                                   <ion-badge color="primary" mode="ios" class="text-[8px] px-2 py-0.5 font-bold">SB: {{ h.blocks }}</ion-badge>
+                                 }
+                                 @if ((h.blockAssists ?? 0) > 0) {
+                                   <ion-badge color="tertiary" mode="ios" class="text-[8px] px-2 py-0.5 font-bold">BA: {{ h.blockAssists }}</ion-badge>
                                  }
                                  @if ((h.digs ?? 0) > 0) {
                                    <ion-badge color="success" mode="ios" class="text-[8px] px-2 py-0.5 font-bold">D: {{ h.digs }}</ion-badge>

@@ -622,8 +622,14 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
             lines.push(`  - 🟥 **${min} Red Card**: ${playerName}`);
           } else if (ge.eventType === 'BLOCKED_SHOT' || ge.eventType === 'BLOCKED_PENALTY') {
             lines.push(`  - 🧤 **${min} Save / Blocked Shot**: ${playerName}`);
-          } else if (ge.eventType === 'KILL' || ge.eventType === 'ACE' || ge.eventType === 'BLOCK') {
-            lines.push(`  - 🏐 **${min} ${ge.eventType}**: ${playerName}`);
+          } else if (ge.eventType === 'KILL' || ge.eventType === 'ACE' || ge.eventType === 'BLOCK' || ge.eventType === 'BLOCK_ASSIST') {
+            const label =
+              ge.eventType === 'BLOCK'
+                ? 'SOLO BLOCK'
+                : ge.eventType === 'BLOCK_ASSIST'
+                  ? 'BLOCK ASSIST'
+                  : ge.eventType;
+            lines.push(`  - 🏐 **${min} ${label}**: ${playerName}`);
           } else if (ge.eventType === 'MADE_1PT') {
             lines.push(`  - 🏀 **${min} Free Throw (MADE)**: ${playerName}`);
           } else if (ge.eventType === 'MISSED_1PT') {
@@ -684,8 +690,8 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
 
     if (isVolleyball) {
       lines.push(`## Player Match Performance Summary`);
-      lines.push(`| Player | Games | Kills | Hitting % | Aces | Srv Err | Digs | Blocks | Pass Avg |`);
-      lines.push(`| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |`);
+      lines.push(`| Player | Games | Kills | Hitting % | Aces | Srv Err | Digs | Solo Blk | Blk Ast | Pass Avg |`);
+      lines.push(`| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |`);
 
       for (const p of ctx.players) {
         const metric = ctx.playerMetrics.find((m) => m.playerId === p.id);
@@ -697,6 +703,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
         const srvErr = metric?.serviceErrors || 0;
         const digs = metric?.digs || 0;
         const blocks = metric?.blocks || 0;
+        const blockAssists = metric?.blockAssists || 0;
         const passAvg =
           metric?.passCount && metric.passCount > 0
             ? ((metric.passScoreSum || 0) / metric.passCount).toFixed(2)
@@ -704,7 +711,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
         const games = metric?.gamesPlayed || 0;
 
         lines.push(
-          `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${games} | ${kills} | ${hitPct} | ${aces} | ${srvErr} | ${digs} | ${blocks} | ${passAvg} |`,
+          `| ${formatPlayerFullName(p)}${p.isGuest ? ' (Guest)' : ''} | ${games} | ${kills} | ${hitPct} | ${aces} | ${srvErr} | ${digs} | ${blocks} | ${blockAssists} | ${passAvg} |`,
         );
       }
 
@@ -923,7 +930,7 @@ Use the comprehensive team dossier provided below to answer the coach's inquiry 
             : '-';
         lines.push(`- **Matches Played**: ${metric?.gamesPlayed || 0}`);
         lines.push(
-          `- **Match Stats**: ${kills} Kills (${hitPct} hitting %), ${metric?.aces || 0} Aces, ${metric?.digs || 0} Digs, ${metric?.blocks || 0} Blocks, ${passAvg} Pass Avg`,
+          `- **Match Stats**: ${kills} Kills (${hitPct} hitting %), ${metric?.aces || 0} Aces, ${metric?.digs || 0} Digs, ${metric?.blocks || 0} Solo Blocks, ${metric?.blockAssists || 0} Block Assists, ${passAvg} Pass Avg`,
         );
       } else if (sportName === 'Basketball') {
         lines.push(`- **Total Minutes Played**: ${totalMin} min across ${metric?.gamesPlayed || 0} games`);

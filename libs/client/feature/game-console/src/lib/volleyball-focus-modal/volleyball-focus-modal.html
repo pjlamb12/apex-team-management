@@ -1,0 +1,203 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ isPractice ? 'Focus Mode · Practice' : 'Focus Mode · Set ' + currentSetNumber }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cancel()">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="focus-modal-content">
+  <div class="focus-modal-body">
+    <!-- Step 1: Mode Selection (Always stacked vertically) -->
+    <div class="focus-section">
+      <div class="focus-section-title">
+        {{ isPractice ? "1. Choose how you're statting this practice" : "1. Choose how you're statting this set" }}
+      </div>
+
+      <div class="focus-vertical-list">
+        <button
+          type="button"
+          (click)="setMode('full')"
+          class="focus-option-card"
+          [class.is-selected]="selectedMode() === 'full'"
+        >
+          <div class="focus-option-main">
+            <div class="focus-option-icon icon-amber">
+              <ion-icon name="apps-outline"></ion-icon>
+            </div>
+            <div class="focus-option-text">
+              <div class="focus-option-title">Full Console</div>
+              <div class="focus-option-desc">
+                {{ isPractice ? 'All players, box score, event log, and all stat sections.' : 'Court grid, bench, box score, and all stat sections.' }}
+              </div>
+            </div>
+          </div>
+          @if (selectedMode() === 'full') {
+            <ion-icon name="checkmark-circle" class="focus-check-icon"></ion-icon>
+          } @else {
+            <span class="focus-radio-dot"></span>
+          }
+        </button>
+
+        <button
+          type="button"
+          (click)="setMode('stats')"
+          class="focus-option-card"
+          [class.is-selected]="selectedMode() === 'stats'"
+        >
+          <div class="focus-option-main">
+            <div class="focus-option-icon icon-sky">
+              <ion-icon name="funnel-outline"></ion-icon>
+            </div>
+            <div class="focus-option-text">
+              <div class="focus-option-title">Stat Focus</div>
+              <div class="focus-option-desc">
+                Pick only the stat sections you're tracking so multiple people can split duties. All players stay visible.
+              </div>
+            </div>
+          </div>
+          @if (selectedMode() === 'stats') {
+            <ion-icon name="checkmark-circle" class="focus-check-icon"></ion-icon>
+          } @else {
+            <span class="focus-radio-dot"></span>
+          }
+        </button>
+
+        <button
+          type="button"
+          (click)="setMode('single-player')"
+          class="focus-option-card"
+          [class.is-selected]="selectedMode() === 'single-player'"
+        >
+          <div class="focus-option-main">
+            <div class="focus-option-icon icon-emerald">
+              <ion-icon name="person-outline"></ion-icon>
+            </div>
+            <div class="focus-option-text">
+              <div class="focus-option-title">Single Player</div>
+              <div class="focus-option-desc">
+                {{ isPractice ? 'Every stat is 1-tap for one player — ideal for focused drill reps.' : 'Every stat is 1-tap for one player, plus Team & Opponent point buttons.' }}
+              </div>
+            </div>
+          </div>
+          @if (selectedMode() === 'single-player') {
+            <ion-icon name="checkmark-circle" class="focus-check-icon"></ion-icon>
+          } @else {
+            <span class="focus-radio-dot"></span>
+          }
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2A: Stat Focus Configuration -->
+    @if (selectedMode() === 'stats') {
+      <div class="focus-section">
+        <div class="focus-section-header">
+          <div class="focus-section-title">2. Choose stat sections to show</div>
+          <div class="focus-preset-row">
+            @for (preset of presets; track preset.id) {
+              <button
+                type="button"
+                (click)="applyPreset(preset.sections)"
+                class="focus-preset-chip"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="focus-vertical-list">
+          @for (opt of sectionOptions; track opt.id) {
+            @let active = isSectionSelected(opt.id);
+            <button
+              type="button"
+              (click)="toggleSection(opt.id)"
+              class="focus-option-card"
+              [class.is-selected]="active"
+            >
+              <div class="focus-option-text">
+                <div class="focus-option-title">{{ opt.label }}</div>
+                <div class="focus-option-desc">{{ opt.description }}</div>
+              </div>
+              <span class="focus-radio-dot" [class.is-active]="active"></span>
+            </button>
+          }
+        </div>
+
+        <p class="focus-helper-text">
+          @if (isPractice) {
+            All coaches' devices stay synced live while tracking practice reps.
+          } @else {
+            All devices stay synced live. If someone else is logging Kills/Aces, keep Score &amp; Match Controls for just one scorer (or only tap + Pt Us when no player stat was logged).
+          }
+        </p>
+      </div>
+    }
+
+    <!-- Step 2B: Single Player Configuration -->
+    @if (selectedMode() === 'single-player') {
+      <div class="focus-section">
+        <div class="focus-section-title">2. Choose the player you're statting</div>
+        @if (sortedPlayers().length === 0) {
+          <div class="focus-empty-box">
+            {{ isPractice ? 'No players found on this team roster yet.' : 'No players found in this match lineup yet.' }}
+          </div>
+        } @else {
+          <div class="focus-player-grid">
+            @for (player of sortedPlayers(); track player.id) {
+              @let chosen = selectedPlayerId() === player.id;
+              <button
+                type="button"
+                (click)="selectPlayer(player.id)"
+                class="focus-player-card"
+                [class.is-selected]="chosen"
+              >
+                <span class="focus-jersey-badge">#{{ player.jerseyNumber ?? '?' }}</span>
+                <div class="focus-player-meta">
+                  <div class="focus-player-name">{{ formatName(player) }}</div>
+                  @if (player.preferredPosition) {
+                    <div class="focus-player-pos">{{ player.preferredPosition }}</div>
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="focus-section">
+        <div class="focus-section-title">
+          {{ isPractice ? '3. Stat sections to show (Undo is always included)' : '3. Stat sections to show (+ Pt Us, + Pt Opp & Undo always included)' }}
+        </div>
+        <div class="focus-pill-row">
+          @for (opt of playerSectionOptions; track opt.id) {
+            @let active = isSectionSelected(opt.id);
+            <button
+              type="button"
+              (click)="toggleSection(opt.id)"
+              class="focus-section-pill"
+              [class.is-active]="active"
+            >
+              {{ opt.shortLabel }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <div class="focus-footer-actions">
+      <ion-button fill="clear" color="medium" (click)="cancel()">Cancel</ion-button>
+      <ion-button fill="solid" color="primary" [disabled]="!canApply()" (click)="apply()">
+        Apply Focus
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

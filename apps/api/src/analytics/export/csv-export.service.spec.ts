@@ -95,13 +95,13 @@ describe('CsvExportService', () => {
     it('should generate volleyball-specific CSV columns without soccer stats', async () => {
       vi.spyOn(teamRepo, 'findOne').mockResolvedValue({ id: teamId, sport: { name: 'Volleyball' } });
       vi.spyOn(performanceMetricsService, 'getTeamMetrics').mockResolvedValue([
-        { playerId: 'p1', firstName: 'Dani', lastName: 'Drews', kills: 12, hits: 24, hittingErrors: 2, aces: 3, serviceErrors: 1, digs: 8, blocks: 2, blockTouches: 1, passCount: 10, passScoreSum: 24, gamesPlayed: 2 }
+        { playerId: 'p1', firstName: 'Dani', lastName: 'Drews', kills: 12, hits: 24, hittingErrors: 2, aces: 3, serviceErrors: 1, digs: 8, blocks: 2, blockAssists: 3, blockTouches: 1, passCount: 10, passScoreSum: 24, gamesPlayed: 2 }
       ] as any);
       vi.spyOn(playingTimeService, 'calculateForTeam').mockResolvedValue({});
 
       const result = await service.generate(teamId, { format: ExportFormat.CSV, granularity: ExportGranularity.AGGREGATED });
 
-      expect(result).toContain('"Player Name","Kills","Hitting Attempts","Hitting Errors","Hitting %","Aces","Service Errors","Digs","Blocks","Block Touches","Pass Count","Pass Avg","Games Played"');
+      expect(result).toContain('"Player Name","Kills","Hitting Attempts","Hitting Errors","Hitting %","Aces","Service Errors","Digs","Solo Blocks","Block Assists","Block Touches","Pass Count","Pass Avg","Games Played"');
       expect(result).not.toContain('Yellow Cards');
       expect(result).not.toContain('Goals');
     });

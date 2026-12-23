@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -12,9 +12,14 @@ import {
   flashOutline,
   arrowDownCircleOutline,
   shieldCheckmarkOutline,
+  optionsOutline,
 } from 'ionicons/icons';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { Player } from '@apex-team/shared/util/models';
+import { Player, formatPlayerFullName } from '@apex-team/shared/util/models';
+import {
+  ALL_VOLLEYBALL_SECTIONS,
+  VolleyballStatSection,
+} from '../volleyball-focus-modal/volleyball-focus.model';
 
 export interface KeypadActionPayload {
   type: string;
@@ -28,6 +33,16 @@ export interface ArmedStatState {
   payload?: Record<string, unknown>;
 }
 
+export interface LockedPlayerStatSummary {
+  kills: number;
+  aces: number;
+  blocks: number;
+  blockAssists?: number;
+  digs: number;
+  assists: number;
+  passAvg: string;
+}
+
 @Component({
   selector: 'app-volleyball-stat-pad',
   standalone: true,
@@ -38,6 +53,10 @@ export interface ArmedStatState {
 export class VolleyballStatPadComponent {
   // Inputs
   selectedPlayer = input<Player | null>(null);
+  lockedPlayer = input<Player | null>(null);
+  lockedPlayerStats = input<LockedPlayerStatSummary | null>(null);
+  visibleSections = input<VolleyballStatSection[]>(ALL_VOLLEYBALL_SECTIONS);
+  isPracticeMode = input<boolean>(false);
   activePlayers = input<Player[]>([]);
   canUndo = input<boolean>(true);
   isLiberoOnCourt = input<boolean>(false);
@@ -53,9 +72,13 @@ export class VolleyballStatPadComponent {
   subOffClicked = output<Player>();
   armedStatChanged = output<string | null>();
   playerDeselected = output<void>();
+  changeFocusClicked = output<void>();
 
   // State: when stat key is tapped first without a player selected
   armedStat = signal<ArmedStatState | null>(null);
+
+  protected readonly effectivePlayer = computed(() => this.lockedPlayer() ?? this.selectedPlayer());
+  protected readonly isSinglePlayerMode = computed(() => this.lockedPlayer() !== null);
 
   constructor() {
     addIcons({
@@ -68,17 +91,26 @@ export class VolleyballStatPadComponent {
       flashOutline,
       arrowDownCircleOutline,
       shieldCheckmarkOutline,
+      optionsOutline,
     });
+  }
+
+  protected hasSection(section: VolleyballStatSection): boolean {
+    return this.visibleSections().includes(section);
+  }
+
+  protected formatName(player: Player): string {
+    return formatPlayerFullName(player);
   }
 
   /**
    * Handle tapping any stat key on the keypad
    */
   public handleKeypadPress(actionType: string, label: string, payload?: Record<string, unknown>): void {
-    const player = this.selectedPlayer();
+    const player = this.effectivePlayer();
 
     if (actionType === 'SUB_OFF') {
-      if (player) {
+      if (player && !this.isSinglePlayerMode() && !this.isPracticeMode()) {
         this.subOffClicked.emit(player);
         void this.triggerHaptic(ImpactStyle.Medium);
       }
@@ -86,7 +118,7 @@ export class VolleyballStatPadComponent {
     }
 
     if (player) {
-      // Flow A: Player already selected -> immediately emit action
+      // Flow A (or Single-Player Focus Mode): Player already selected/locked -> immediately emit action
       this.actionTriggered.emit({
         type: actionType,
         playerId: player.id,

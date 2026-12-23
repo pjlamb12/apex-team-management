@@ -368,12 +368,14 @@ export class GameSummary implements OnDestroy {
       const kills = events.filter(e => e.eventType === 'KILL').length;
       const aces = events.filter(e => e.eventType === 'ACE').length;
       const blocks = events.filter(e => e.eventType === 'BLOCK').length;
+      const blockAssists = events.filter(e => e.eventType === 'BLOCK_ASSIST').length;
       const digs = events.filter(e => e.eventType === 'DIG').length;
       const errors = events.filter(e => e.eventType === 'SERVICE_ERROR' || e.eventType === 'HITTING_ERROR').length;
       return {
         kills,
         aces,
         blocks,
+        blockAssists,
         digs,
         errors,
         teamShots: 0,
@@ -406,6 +408,7 @@ export class GameSummary implements OnDestroy {
         kills: 0,
         aces: 0,
         blocks: totals.blocks,
+        blockAssists: 0,
         digs: 0,
         errors: totals.turnovers,
         teamShots: totals.fgAttempted,
@@ -446,6 +449,7 @@ export class GameSummary implements OnDestroy {
       kills: 0,
       aces: 0,
       blocks: 0,
+      blockAssists: 0,
       digs: 0,
       errors: 0,
       fgMade: 0,
@@ -507,6 +511,7 @@ export class GameSummary implements OnDestroy {
       const kills = playerEvents.filter(e => e.eventType === 'KILL').length;
       const aces = playerEvents.filter(e => e.eventType === 'ACE').length;
       const blocks = playerEvents.filter(e => e.eventType === 'BLOCK').length;
+      const blockAssists = playerEvents.filter(e => e.eventType === 'BLOCK_ASSIST').length;
       const digs = playerEvents.filter(e => e.eventType === 'DIG').length;
       const assists = playerEvents.filter(e => e.eventType === 'ASSIST' || e.eventType === 'SET_ASSIST').length;
       const serviceErrors = playerEvents.filter(e => e.eventType === 'SERVICE_ERROR').length;
@@ -530,6 +535,7 @@ export class GameSummary implements OnDestroy {
         kills,
         aces,
         blocks,
+        blockAssists,
         digs,
         assists,
         serviceErrors,

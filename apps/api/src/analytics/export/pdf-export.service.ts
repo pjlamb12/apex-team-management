@@ -122,6 +122,7 @@ export class PdfExportService {
         serviceErrors: m.serviceErrors || 0,
         digs: m.digs || 0,
         blocks: m.blocks || 0,
+        blockAssists: m.blockAssists || 0,
         blockTouches: m.blockTouches || 0,
       };
     });

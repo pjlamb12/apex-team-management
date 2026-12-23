@@ -63,6 +63,28 @@ export class PlaytimeService {
           onField.add(event.playerIdIn);
           if (totalsMs[event.playerIdIn] === undefined) totalsMs[event.playerIdIn] = 0;
         }
+      } else if (event.type === 'SET_LINEUP') {
+        const slots = (event as any).slots ?? (event as any).payload?.slots;
+        if (Array.isArray(slots) && slots.length > 0) {
+          const nextIds = new Set<string>(slots.map((s: any) => s.playerId).filter(Boolean));
+          // Close stints for anyone leaving the court
+          Array.from(onField).forEach((playerId) => {
+            if (!nextIds.has(playerId)) {
+              const start = stintStartMs[playerId] ?? 0;
+              totalsMs[playerId] = (totalsMs[playerId] || 0) + Math.max(0, eventTimeMs - start);
+              delete stintStartMs[playerId];
+              onField.delete(playerId);
+            }
+          });
+          // Open stints for anyone entering the court
+          nextIds.forEach((playerId) => {
+            if (!onField.has(playerId)) {
+              stintStartMs[playerId] = eventTimeMs;
+              onField.add(playerId);
+              if (totalsMs[playerId] === undefined) totalsMs[playerId] = 0;
+            }
+          });
+        }
       }
       // POSITION_SWAP and other events don't change playtime stints
     });

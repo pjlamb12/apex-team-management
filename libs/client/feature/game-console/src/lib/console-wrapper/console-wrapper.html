@@ -156,13 +156,17 @@
           </div>
         }
  
-        <div class="flex gap-3 mt-1">
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-1">
           @if (stateService.matchResult()) {
             <ion-button size="small" color="danger" fill="solid" (click)="endGame()">
               <ion-icon name="stop-circle-outline" slot="start"></ion-icon>
               End Game
             </ion-button>
           } @else {
+            <ion-button size="small" color="primary" fill="outline" (click)="openVolleyballSetLineupModal('next-set')" [disabled]="isTransitioningPeriod()">
+              <ion-icon name="people-outline" slot="start"></ion-icon>
+              Edit Set {{ stateService.currentPeriod() + 1 }} Lineup
+            </ion-button>
             <ion-button size="small" color="warning" fill="solid" (click)="nextPeriod()" [disabled]="isTransitioningPeriod()">
               <ion-icon name="arrow-forward-outline" slot="start"></ion-icon>
               Start Next Set
@@ -219,8 +223,30 @@
         <!-- Clock: centered on mobile, left on desktop -->
         <div class="flex justify-center sm:justify-start">
           @if (stateService.sportName() === 'Volleyball') {
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <span class="text-sm font-bold uppercase tracking-wider bg-amber-500/20 text-amber-500 px-3 py-1 rounded">Volleyball Mode</span>
+              <button
+                type="button"
+                (click)="openVolleyballFocusModal()"
+                class="vb-focus-trigger"
+                [class.focus-single]="isVolleyballSinglePlayerFocus()"
+                [class.focus-stats]="isVolleyballStatFocus()"
+              >
+                <ion-icon name="options-outline" class="text-sm shrink-0"></ion-icon>
+                <span class="truncate max-w-[180px]">
+                  {{ isVolleyballFocusActive() ? 'Focus: ' + volleyballFocusSummary() : 'Focus Mode' }}
+                </span>
+              </button>
+              @if (!isVolleyballSinglePlayerFocus()) {
+                <button
+                  type="button"
+                  (click)="openVolleyballSetLineupModal('edit-current')"
+                  class="vb-focus-trigger"
+                >
+                  <ion-icon name="people-outline" class="text-sm shrink-0"></ion-icon>
+                  <span>Lineup</span>
+                </button>
+              }
             </div>
           } @else if (stateService.sportName() !== null) {
             <app-clock-display></app-clock-display>
@@ -233,10 +259,12 @@
         <div class="grid grid-cols-2 gap-2 sm:flex sm:gap-2">
           @switch (stateService.sportName()) {
             @case ('Volleyball') {
-              <ion-button color="warning" (click)="rotateActivePlayers()">
-                <ion-icon name="refresh-outline" slot="start"></ion-icon>
-                Rotate
-              </ion-button>
+              @if (!isVolleyballSinglePlayerFocus()) {
+                <ion-button color="warning" (click)="rotateActivePlayers()">
+                  <ion-icon name="refresh-outline" slot="start"></ion-icon>
+                  Rotate
+                </ion-button>
+              }
 
               @if (!stateService.currentSetResult()) {
                 <ion-button color="warning" fill="outline" (click)="confirmEndSetEarly()">
@@ -335,39 +363,40 @@
       </div>
 
       <!-- Row 2: Team-Wide Stats Groups -->
-      <div class="stats-row-container border-t border-ap-border/30 pt-3">
-        @switch (stateService.sportName()) {
-          @case ('Volleyball') {
-            <!-- Our Team Stats Group -->
-            <div class="flex-1 flex flex-col gap-2 p-3 bg-ap-bg/50 rounded-lg border border-ap-border/40">
-              <div class="text-xs font-black text-ap-primary uppercase tracking-wider px-1">
-                {{ team()?.name ?? 'Our Team' }}
-              </div>
-              <div class="grid grid-cols-2 gap-2 w-full">
-                <ion-button class="ion-no-margin w-full" size="small" color="success" fill="solid" (click)="addTeamPoint()">
-                  + Point ({{ stateService.score().team }})
-                </ion-button>
-                <div class="flex items-center justify-center text-[10px] text-ap-primary font-bold px-2">
-                  Sets won: {{ stateService.setsWon().team }}
+      @if (stateService.sportName() !== 'Volleyball' || showVolleyballScoreCards()) {
+        <div class="stats-row-container border-t border-ap-border/30 pt-3">
+          @switch (stateService.sportName()) {
+            @case ('Volleyball') {
+              <!-- Our Team Stats Group -->
+              <div class="flex-1 flex flex-col gap-2 p-3 bg-ap-bg/50 rounded-lg border border-ap-border/40">
+                <div class="text-xs font-black text-ap-primary uppercase tracking-wider px-1">
+                  {{ team()?.name ?? 'Our Team' }}
+                </div>
+                <div class="grid grid-cols-2 gap-2 w-full">
+                  <ion-button class="ion-no-margin w-full" size="small" color="success" fill="solid" (click)="addTeamPoint()">
+                    + Point ({{ stateService.score().team }})
+                  </ion-button>
+                  <div class="flex items-center justify-center text-[10px] text-ap-primary font-bold px-2">
+                    Sets won: {{ stateService.setsWon().team }}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Opponent Stats Group -->
-            <div class="flex-1 flex flex-col gap-2 p-3 bg-ap-bg/50 rounded-lg border border-ap-border/40">
-              <div class="text-xs font-black text-ap-muted uppercase tracking-wider px-1">
-                {{ event()?.opponent ?? 'Opponent' }}
-              </div>
-              <div class="grid grid-cols-2 gap-2 w-full">
-                <ion-button class="ion-no-margin w-full" size="small" color="danger" fill="solid" (click)="addOpponentPoint()">
-                  + Point ({{ stateService.score().opponent }})
-                </ion-button>
-                <div class="flex items-center justify-center text-[10px] text-ap-muted font-bold px-2">
-                  Sets won: {{ stateService.setsWon().opponent }}
+              <!-- Opponent Stats Group -->
+              <div class="flex-1 flex flex-col gap-2 p-3 bg-ap-bg/50 rounded-lg border border-ap-border/40">
+                <div class="text-xs font-black text-ap-muted uppercase tracking-wider px-1">
+                  {{ event()?.opponent ?? 'Opponent' }}
+                </div>
+                <div class="grid grid-cols-2 gap-2 w-full">
+                  <ion-button class="ion-no-margin w-full" size="small" color="danger" fill="solid" (click)="addOpponentPoint()">
+                    + Point ({{ stateService.score().opponent }})
+                  </ion-button>
+                  <div class="flex items-center justify-center text-[10px] text-ap-muted font-bold px-2">
+                    Sets won: {{ stateService.setsWon().opponent }}
+                  </div>
                 </div>
               </div>
-            </div>
-          }
+            }
           @case ('Basketball') {
             <!-- Our Team Basket Stats -->
             <div class="flex-1 flex flex-col gap-2 p-3 bg-ap-bg/50 rounded-lg border border-ap-border/40">
@@ -489,8 +518,44 @@
             </div>
           }
         }
-      </div>
+        </div>
+      }
     </div>
+
+    <!-- Per-Set Volleyball Focus Reminder Banner -->
+    @if (stateService.sportName() === 'Volleyball' && newSetFocusBannerPeriod(); as setNum) {
+      <div class="vb-new-set-focus-banner mx-3 mt-3 px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/40 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold text-ap-text">
+          <ion-icon name="options-outline" class="text-sky-500 text-base shrink-0"></ion-icon>
+          <span>Set {{ setNum }} started · Focus: <strong class="text-sky-600 dark:text-sky-300">{{ volleyballFocusSummary() }}</strong></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          @if (!isVolleyballSinglePlayerFocus()) {
+            <button
+              type="button"
+              (click)="openVolleyballSetLineupModal('edit-current')"
+              class="vb-banner-btn"
+            >
+              Edit Lineup
+            </button>
+          }
+          <button
+            type="button"
+            (click)="openVolleyballFocusModal()"
+            class="vb-banner-btn is-primary"
+          >
+            Change Focus
+          </button>
+          <button
+            type="button"
+            (click)="dismissNewSetFocusBanner()"
+            class="vb-banner-btn"
+          >
+            Keep
+          </button>
+        </div>
+      </div>
+    }
 
     <!-- Main Game Area: pitch left, bench + sub-queue right on desktop; stacked on mobile -->
     @if (isShootoutActive()) {
@@ -498,6 +563,25 @@
         <app-shootout-scorecard
           (close)="isShootoutActive.set(false)"
         ></app-shootout-scorecard>
+      </div>
+    } @else if (isVolleyballSinglePlayerFocus()) {
+      <!-- Single-Player Focus Mode: Clean full-width 1-tap stat pad -->
+      <div class="w-full max-w-xl mx-auto p-3 pb-16">
+        <app-volleyball-stat-pad
+          #volleyballKeypad
+          [lockedPlayer]="focusedVolleyballPlayer()"
+          [lockedPlayerStats]="focusedVolleyballPlayerStats()"
+          [visibleSections]="volleyballVisibleSections()"
+          [activePlayers]="stateService.activePlayers()"
+          [canUndo]="stateService.canUndo()"
+          [isLiberoOnCourt]="isVolleyballLiberoOnCourt()"
+          [hasLibero]="!!stateService.liberoId()"
+          (actionTriggered)="handleKeypadAction($event)"
+          (undoClicked)="handleUndoAction()"
+          (addPointUs)="addTeamPoint()"
+          (addPointOpp)="addOpponentPoint()"
+          (changeFocusClicked)="openVolleyballFocusModal()"
+        ></app-volleyball-stat-pad>
       </div>
     } @else {
       <div class="flex flex-col sm:flex-row items-start">
@@ -592,6 +676,7 @@
               <app-volleyball-stat-pad
                 #volleyballKeypad
                 [selectedPlayer]="selectedAnyPlayer()"
+                [visibleSections]="volleyballVisibleSections()"
                 [activePlayers]="stateService.activePlayers()"
                 [canUndo]="stateService.canUndo()"
                 [isLiberoOnCourt]="isVolleyballLiberoOnCourt()"
@@ -604,37 +689,42 @@
                 (addPointUs)="addTeamPoint()"
                 (addPointOpp)="addOpponentPoint()"
                 (quickLiberoSwap)="handleQuickLiberoSwap()"
+                (changeFocusClicked)="openVolleyballFocusModal()"
               ></app-volleyball-stat-pad>
             </div>
           }
-          <app-bench-view
-            [players]="stateService.benchPlayers()"
-            [stagedInIds]="stagedInIds()"
-            [selectedPlayerId]="selectedPlayerId()"
-            [selectedActivePlayer]="(stateService.sportName() === 'Basketball' || stateService.sportName() === 'Volleyball') ? null : selectedActivePlayer()"
-            [sportName]="stateService.sportName()"
-            [ejectedPlayerIds]="stateService.ejectedPlayerIds()"
-            [liberoDesignation]="stateService.liberoDesignation()"
-            (playerSelected)="handlePlayerSelection($event)"
-            (moveSelectedToBench)="handleMoveActiveToBench()"
-            (addGuestPlayer)="handleAddGuestPlayer()"
-            (removeGuestPlayer)="handleRemoveGuestPlayer($event)">
-          </app-bench-view>
-          <div class="border-t border-ap-border flex-1">
-            <app-sub-queue
-              [stagedSubs]="stateService.stagedSubs()"
-              [initialLineup]="stateService.initialLineup()"
-              (remove)="handleUnstageSub($event)"
-              (clear)="handleClearSubs()"
-              (apply)="handleApplySubs()">
-            </app-sub-queue>
-          </div>
+          @if (showVolleyballBench()) {
+            <app-bench-view
+              [players]="stateService.benchPlayers()"
+              [stagedInIds]="stagedInIds()"
+              [selectedPlayerId]="selectedPlayerId()"
+              [selectedActivePlayer]="(stateService.sportName() === 'Basketball' || stateService.sportName() === 'Volleyball') ? null : selectedActivePlayer()"
+              [sportName]="stateService.sportName()"
+              [ejectedPlayerIds]="stateService.ejectedPlayerIds()"
+              [liberoDesignation]="stateService.liberoDesignation()"
+              (playerSelected)="handlePlayerSelection($event)"
+              (moveSelectedToBench)="handleMoveActiveToBench()"
+              (addGuestPlayer)="handleAddGuestPlayer()"
+              (removeGuestPlayer)="handleRemoveGuestPlayer($event)">
+            </app-bench-view>
+          }
+          @if (showVolleyballSubQueueAndBoxScore()) {
+            <div class="border-t border-ap-border flex-1">
+              <app-sub-queue
+                [stagedSubs]="stateService.stagedSubs()"
+                [initialLineup]="stateService.initialLineup()"
+                (remove)="handleUnstageSub($event)"
+                (clear)="handleClearSubs()"
+                (apply)="handleApplySubs()">
+              </app-sub-queue>
+            </div>
+          }
         </div>
       </div>
     }
 
     <!-- Volleyball Player Box Score -->
-    @if (stateService.sportName() === 'Volleyball') {
+    @if (stateService.sportName() === 'Volleyball' && showVolleyballSubQueueAndBoxScore()) {
       <div class="bg-ap-surface-raised border-t border-ap-border px-4 py-3">
         <h3 class="text-xs font-black uppercase tracking-wider text-ap-muted mb-2">Team Box Score</h3>
         <div class="overflow-x-auto max-h-[220px] overflow-y-auto">
@@ -654,8 +744,9 @@
                 <th class="py-2 text-center font-bold px-2">A</th>
                 <th class="py-2 text-center font-bold px-2">SE</th>
                 <th class="py-2 text-center font-bold px-2">D</th>
-                <th class="py-2 text-center font-bold px-2">B</th>
-                <th class="py-2 text-center font-bold pr-2">BT</th>
+                <th class="py-2 text-center font-bold px-2" title="Solo Blocks">SB</th>
+                <th class="py-2 text-center font-bold px-2" title="Block Assists">BA</th>
+                <th class="py-2 text-center font-bold pr-2" title="Block Touches">BT</th>
               </tr>
             </thead>
             <tbody>
@@ -711,6 +802,9 @@
                   </td>
                   <td class="py-2 text-center px-2 text-ap-text tabular-nums">
                     {{ stateService.playerStats()[player.id]?.blocks || 0 }}
+                  </td>
+                  <td class="py-2 text-center px-2 text-ap-text tabular-nums">
+                    {{ stateService.playerStats()[player.id]?.blockAssists || 0 }}
                   </td>
                   <td class="py-2 text-center pr-2 text-ap-text tabular-nums">
                     {{ stateService.playerStats()[player.id]?.blockTouches || 0 }}

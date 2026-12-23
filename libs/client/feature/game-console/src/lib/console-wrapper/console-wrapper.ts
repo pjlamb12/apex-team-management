@@ -21,6 +21,7 @@ import {
   IonSelectOption,
   IonSpinner,
   AlertController,
+  ModalController,
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -43,6 +44,9 @@ import {
   timeOutline,
   addCircleOutline,
   arrowUndoOutline,
+  optionsOutline,
+  closeOutline,
+  peopleOutline,
 } from 'ionicons/icons';
 import { Haptics, NotificationType, ImpactStyle } from '@capacitor/haptics';
 import { LiveClockService } from '../live-clock.service';
@@ -55,7 +59,19 @@ import { RuntimeConfigLoaderService } from 'runtime-config-loader';
 import { BenchViewComponent } from '../bench-view/bench-view';
 import { SoccerPitchViewComponent } from '../soccer-pitch-view/soccer-pitch-view';
 import { VolleyballRotationStripComponent } from '../volleyball-rotation-strip/volleyball-rotation-strip';
-import { VolleyballStatPadComponent } from '../volleyball-stat-pad/volleyball-stat-pad';
+import { VolleyballStatPadComponent, LockedPlayerStatSummary } from '../volleyball-stat-pad/volleyball-stat-pad';
+import { VolleyballFocusModalComponent } from '../volleyball-focus-modal/volleyball-focus-modal';
+import {
+  VolleyballSetLineupModalComponent,
+  VolleyballSetLineupResult,
+} from '../volleyball-set-lineup-modal/volleyball-set-lineup-modal';
+import {
+  ALL_VOLLEYBALL_SECTIONS,
+  DEFAULT_VOLLEYBALL_FOCUS,
+  VOLLEYBALL_STAT_SECTION_OPTIONS,
+  VolleyballFocusConfig,
+  VolleyballStatSection,
+} from '../volleyball-focus-modal/volleyball-focus.model';
 import { BasketballCourtViewComponent, ShotLoggedPayload } from '../basketball-court-view/basketball-court-view';
 import { ActivePlayerStripComponent } from '../active-player-strip/active-player-strip';
 import { RapidActionKeypadComponent, KeypadActionPayload } from '../rapid-action-keypad/rapid-action-keypad';
@@ -121,7 +137,116 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
   protected playtimeService = inject(PlaytimeService);
   private socketService = inject(SocketService);
   private alertCtrl = inject(AlertController);
+  private modalCtrl = inject(ModalController);
   private toastCtrl = inject(ToastController);
+
+  // Volleyball Focus Mode state (per-device, persisted per match)
+  protected volleyballFocus = signal<VolleyballFocusConfig>(DEFAULT_VOLLEYBALL_FOCUS);
+  protected newSetFocusBannerPeriod = signal<number | null>(null);
+
+  protected volleyballRosterPlayers = computed<Player[]>(() => {
+    const map = new Map<string, Player>();
+    for (const p of this.stateService.players()) {
+      map.set(p.id, p);
+    }
+    for (const entry of this.stateService.initialLineup()) {
+      if (entry.player && !map.has(entry.player.id)) {
+        map.set(entry.player.id, entry.player);
+      }
+    }
+    return Array.from(map.values());
+  });
+
+  protected focusedVolleyballPlayer = computed<Player | null>(() => {
+    const cfg = this.volleyballFocus();
+    if (cfg.mode !== 'single-player' || !cfg.focusedPlayerId) return null;
+    return this.volleyballRosterPlayers().find((p) => p.id === cfg.focusedPlayerId) || null;
+  });
+
+  protected focusedVolleyballPlayerStats = computed<LockedPlayerStatSummary | null>(() => {
+    const player = this.focusedVolleyballPlayer();
+    if (!player) return null;
+    const stats = this.stateService.playerStats()[player.id] as any;
+    const passCount = stats?.passCount || 0;
+    const passScoreSum = stats?.passScoreSum || 0;
+    return {
+      kills: stats?.kills || 0,
+      aces: stats?.aces || 0,
+      blocks: stats?.blocks || 0,
+      blockAssists: stats?.blockAssists || 0,
+      digs: stats?.digs || 0,
+      assists: stats?.assists || 0,
+      passAvg: passCount > 0 ? (passScoreSum / passCount).toFixed(2) : '-',
+    };
+  });
+
+  protected isVolleyballSinglePlayerFocus = computed(
+    () =>
+      this.stateService.sportName() === 'Volleyball' &&
+      this.volleyballFocus().mode === 'single-player' &&
+      !!this.focusedVolleyballPlayer()
+  );
+
+  protected isVolleyballStatFocus = computed(
+    () => this.stateService.sportName() === 'Volleyball' && this.volleyballFocus().mode === 'stats'
+  );
+
+  protected isVolleyballFocusActive = computed(
+    () => this.isVolleyballSinglePlayerFocus() || this.isVolleyballStatFocus()
+  );
+
+  protected volleyballVisibleSections = computed<VolleyballStatSection[]>(() => {
+    const cfg = this.volleyballFocus();
+    if (cfg.mode === 'full') return ALL_VOLLEYBALL_SECTIONS;
+    return cfg.sections;
+  });
+
+  protected showVolleyballScoreCards = computed(() => {
+    if (this.stateService.sportName() !== 'Volleyball') return false;
+    const cfg = this.volleyballFocus();
+    if (cfg.mode === 'full') return true;
+    if (cfg.mode === 'single-player') return false;
+    return cfg.sections.includes('match-controls');
+  });
+
+  protected showVolleyballCourtGrid = computed(() => {
+    if (this.stateService.sportName() !== 'Volleyball') return false;
+    return !this.isVolleyballSinglePlayerFocus();
+  });
+
+  protected showVolleyballBench = computed(() => {
+    if (this.stateService.sportName() !== 'Volleyball') return true;
+    return !this.isVolleyballSinglePlayerFocus();
+  });
+
+  protected showVolleyballSubQueueAndBoxScore = computed(() => {
+    if (this.stateService.sportName() !== 'Volleyball') return true;
+    const cfg = this.volleyballFocus();
+    if (cfg.mode === 'full') return true;
+    if (cfg.mode === 'single-player') return false;
+    return cfg.sections.includes('match-controls');
+  });
+
+  protected volleyballFocusSummary = computed<string>(() => {
+    const cfg = this.volleyballFocus();
+    if (cfg.mode === 'full') return 'Full Console';
+    if (cfg.mode === 'single-player') {
+      const p = this.focusedVolleyballPlayer();
+      if (!p) return 'Single Player';
+      const num = p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : '';
+      return `${num}${formatPlayerFullName(p)}`;
+    }
+    if (cfg.sections.length === 1 && cfg.sections[0] === 'match-controls') {
+      return 'Score Only';
+    }
+    const labels = cfg.sections
+      .map((id) => VOLLEYBALL_STAT_SECTION_OPTIONS.find((opt) => opt.id === id)?.shortLabel)
+      .filter((l): l is string => !!l);
+    if (labels.length <= 2) {
+      return labels.join(' & ') || 'Stat Focus';
+    }
+    return `${labels.slice(0, 2).join(', ')} +${labels.length - 2}`;
+  });
 
   private get apiUrl(): string {
     return this.config.getConfigObjectKey('apiBaseUrl') as string;
@@ -393,6 +518,16 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
       timeOutline,
       addCircleOutline,
       arrowUndoOutline,
+      optionsOutline,
+      closeOutline,
+      peopleOutline,
+    });
+
+    // Restore saved Volleyball Focus Mode for the current event
+    effect(() => {
+      const eId = this.eventId();
+      if (!eId) return;
+      this.loadVolleyballFocus(eId);
     });
 
     // Auto-stop countdown clock when period length is reached in Basketball
@@ -980,6 +1115,7 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
           gameTimeMs: 0,
           period: this.stateService.currentPeriod(),
         });
+        this.newSetFocusBannerPeriod.set(this.stateService.currentPeriod());
       }
 
       await this.clockService.stop();
@@ -1465,6 +1601,124 @@ export class ConsoleWrapper implements OnInit, OnDestroy {
     });
     this.selectedPlayerId.set(null);
     this.actionPlayer.set(null);
+  }
+
+  protected async openVolleyballFocusModal(): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: VolleyballFocusModalComponent,
+      componentProps: {
+        currentConfig: this.volleyballFocus(),
+        players: this.volleyballRosterPlayers(),
+        currentSetNumber: this.stateService.currentPeriod(),
+      },
+    });
+
+    await modal.present();
+    const { data, role } = await modal.onDidDismiss<VolleyballFocusConfig>();
+    if (role === 'confirm' && data) {
+      this.setVolleyballFocus(data);
+    }
+  }
+
+  protected async openVolleyballSetLineupModal(
+    mode: 'next-set' | 'edit-current' = 'edit-current'
+  ): Promise<void> {
+    const targetSetNumber =
+      mode === 'next-set'
+        ? this.stateService.currentPeriod() + 1
+        : this.stateService.currentPeriod();
+
+    const modal = await this.modalCtrl.create({
+      component: VolleyballSetLineupModalComponent,
+      cssClass: 'vb-set-lineup-modal',
+      componentProps: {
+        setNumber: targetSetNumber,
+        mode,
+        rosterPlayers: this.volleyballRosterPlayers(),
+        currentActivePlayers: this.stateService.activePlayers(),
+        initialLineup: this.stateService.initialLineup(),
+        currentLiberoId: this.stateService.liberoId(),
+        positionTypes: this.team()?.sport?.positionTypes ?? [],
+      },
+    });
+
+    await modal.present();
+    const { data, role } = await modal.onDidDismiss<VolleyballSetLineupResult>();
+    if (role !== 'confirm' || !data || !data.slots || data.slots.length === 0) {
+      return;
+    }
+
+    if (mode === 'next-set') {
+      await this.executeNextPeriod();
+    }
+
+    const now = Date.now() + 2;
+    this.stateService.pushEvent({
+      type: 'SET_LINEUP',
+      timestamp: now,
+      minuteOccurred: this.clockService.currentMinute(),
+      gameTimeMs: this.clockService.elapsedMs(),
+      period: this.stateService.currentPeriod(),
+      slots: data.slots,
+      liberoId: data.liberoId,
+      payload: {
+        slots: data.slots,
+        liberoId: data.liberoId,
+      },
+    });
+
+    this.stateService.clearStagedSubs();
+    this.selectedPlayerId.set(null);
+    this.actionPlayer.set(null);
+  }
+
+  protected setVolleyballFocus(config: VolleyballFocusConfig): void {
+    this.volleyballFocus.set(config);
+    this.newSetFocusBannerPeriod.set(null);
+    this.selectedPlayerId.set(null);
+    this.actionPlayer.set(null);
+    this.volleyballKeypad()?.clearArmedStat();
+
+    const eId = this.eventId();
+    if (eId && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`apex_vb_focus_${eId}`, JSON.stringify(config));
+      } catch {
+        // Ignore storage errors (e.g. private browsing)
+      }
+    }
+  }
+
+  protected dismissNewSetFocusBanner(): void {
+    this.newSetFocusBannerPeriod.set(null);
+  }
+
+  private loadVolleyballFocus(eventId: string): void {
+    if (typeof localStorage === 'undefined') {
+      this.volleyballFocus.set(DEFAULT_VOLLEYBALL_FOCUS);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`apex_vb_focus_${eventId}`);
+      if (!raw) {
+        this.volleyballFocus.set(DEFAULT_VOLLEYBALL_FOCUS);
+        return;
+      }
+      const parsed = JSON.parse(raw) as Partial<VolleyballFocusConfig>;
+      if (parsed && (parsed.mode === 'full' || parsed.mode === 'stats' || parsed.mode === 'single-player')) {
+        this.volleyballFocus.set({
+          mode: parsed.mode,
+          sections: Array.isArray(parsed.sections) && parsed.sections.length > 0
+            ? parsed.sections
+            : [...ALL_VOLLEYBALL_SECTIONS],
+          focusedPlayerId: typeof parsed.focusedPlayerId === 'string' ? parsed.focusedPlayerId : null,
+        });
+      } else {
+        this.volleyballFocus.set(DEFAULT_VOLLEYBALL_FOCUS);
+      }
+    } catch {
+      this.volleyballFocus.set(DEFAULT_VOLLEYBALL_FOCUS);
+    }
   }
 
   protected handleVolleyballPlayerSelected(player: Player): void {

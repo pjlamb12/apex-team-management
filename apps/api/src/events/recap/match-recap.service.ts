@@ -50,6 +50,7 @@ interface CompiledMatchContext {
     kills: number;
     aces: number;
     blocks: number;
+    blockAssists: number;
     digs: number;
     errors: number;
   };
@@ -221,6 +222,7 @@ export class MatchRecapService {
     let kills = 0;
     let aces = 0;
     let blocks = 0;
+    let blockAssists = 0;
     let digs = 0;
     let vbErrors = 0;
 
@@ -336,6 +338,10 @@ export class MatchRecapService {
         case 'block':
         case 'BLOCK':
           blocks++;
+          break;
+        case 'block_assist':
+        case 'BLOCK_ASSIST':
+          blockAssists++;
           break;
         case 'dig':
         case 'DIG':
@@ -494,7 +500,7 @@ export class MatchRecapService {
       awards,
       volleyballStats:
         sportName === 'Volleyball'
-          ? { kills, aces, blocks, digs, errors: vbErrors }
+          ? { kills, aces, blocks, blockAssists, digs, errors: vbErrors }
           : undefined,
       keyStats: {
         shots: { team: teamShots, opponent: opponentShots },
@@ -616,7 +622,8 @@ ${
     ? `VOLLEYBALL STATS:
 - Kills: ${context.volleyballStats.kills}
 - Aces: ${context.volleyballStats.aces}
-- Blocks: ${context.volleyballStats.blocks}
+- Solo Blocks: ${context.volleyballStats.blocks}
+- Block Assists: ${context.volleyballStats.blockAssists}
 - Digs: ${context.volleyballStats.digs}
 `
     : ''

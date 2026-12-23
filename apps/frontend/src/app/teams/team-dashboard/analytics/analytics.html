@@ -231,12 +231,12 @@
               </ion-card-content>
             </ion-card>
 
-            <!-- Top Blocks Card -->
+            <!-- Top Solo Blocks Card -->
             <ion-card class="m-0 border border-ap-border shadow-none">
               <ion-card-header class="px-6 pt-6 pb-4">
                 <ion-card-title class="text-xs font-black uppercase tracking-widest text-ap-muted flex items-center gap-2">
                   <ion-icon name="shield-outline" class="text-blue-500"></ion-icon>
-                  Top Blocks
+                  Top Solo Blocks
                 </ion-card-title>
               </ion-card-header>
               <ion-card-content class="p-0">
@@ -248,14 +248,14 @@
                           <span class="font-bold text-ap-text">{{ m.firstName }} {{ m.lastName }}</span>
                           <div class="flex items-center gap-2">
                             <span class="text-xl font-black text-blue-500">{{ m.blocks }}</span>
-                            <span class="text-[10px] font-bold text-ap-muted uppercase">Blocks</span>
+                            <span class="text-[10px] font-bold text-ap-muted uppercase">Solo Blk</span>
                           </div>
                         </div>
                         <ion-progress-bar color="primary" [value]="(m.blocks ?? 0) / (topBlocks()[0]?.blocks || 1)" class="h-1 mt-2 rounded-full"></ion-progress-bar>
                       </ion-label>
                     </ion-item>
                   } @empty {
-                    <div class="py-12 text-center text-ap-muted italic text-sm">No blocks recorded.</div>
+                    <div class="py-12 text-center text-ap-muted italic text-sm">No solo blocks recorded.</div>
                   }
                 </ion-list>
               </ion-card-content>
@@ -315,8 +315,9 @@
                     <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-amber-500">A</th>
                     <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-orange-500">SE</th>
                     <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-emerald-500">D</th>
-                    <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-blue-500">B</th>
-                    <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center pr-4">BT</th>
+                    <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-blue-500" title="Solo Blocks">SB</th>
+                    <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center text-teal-500" title="Block Assists">BA</th>
+                    <th class="px-2 py-3 text-[10px] font-black uppercase tracking-tighter text-ap-muted text-center pr-4" title="Block Touches">BT</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-ap-border">
@@ -351,13 +352,14 @@
                       <td class="px-2 py-3 text-center text-orange-500 tabular-nums">{{ m.serviceErrors || 0 }}</td>
                       <td class="px-2 py-3 text-center text-ap-text tabular-nums">{{ m.digs || 0 }}</td>
                       <td class="px-2 py-3 text-center text-ap-text tabular-nums">{{ m.blocks || 0 }}</td>
+                      <td class="px-2 py-3 text-center text-teal-500 tabular-nums">{{ m.blockAssists || 0 }}</td>
                       <td class="px-2 py-3 text-center text-ap-text pr-4 tabular-nums">{{ m.blockTouches || 0 }}</td>
                     </tr>
                   }
 
                   @if (guestPerformanceMetrics().length > 0) {
                     <tr class="bg-ap-surface-raised border-y border-ap-border">
-                      <td colspan="16" class="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-purple-400">
+                      <td colspan="17" class="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-purple-400">
                         <div class="flex items-center justify-between">
                           <div class="flex items-center gap-2">
                             <span>Guest Players</span>
@@ -409,6 +411,7 @@
                         <td class="px-2 py-3 text-center text-orange-500 tabular-nums">{{ m.serviceErrors || 0 }}</td>
                         <td class="px-2 py-3 text-center text-ap-text tabular-nums">{{ m.digs || 0 }}</td>
                         <td class="px-2 py-3 text-center text-ap-text tabular-nums">{{ m.blocks || 0 }}</td>
+                        <td class="px-2 py-3 text-center text-teal-500 tabular-nums">{{ m.blockAssists || 0 }}</td>
                         <td class="px-2 py-3 text-center text-ap-text pr-4 tabular-nums">{{ m.blockTouches || 0 }}</td>
                       </tr>
                     }

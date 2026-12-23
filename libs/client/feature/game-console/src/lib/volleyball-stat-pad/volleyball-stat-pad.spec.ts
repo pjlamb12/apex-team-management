@@ -154,4 +154,71 @@ describe('VolleyballStatPadComponent', () => {
     expect(component.isStatArmed('SERVE_RECEIVE', { score: 0 })).toBe(true);
     expect(component.isStatArmed('SERVE_RECEIVE', { isOverpass: true })).toBe(false);
   });
+
+  it('should filter rendered sections based on visibleSections input', () => {
+    fixture.componentRef.setInput('visibleSections', ['passing', 'defense']);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-section="passing"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-section="defense"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-section="attacking"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-section="serving"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-section="setting"]')).toBeNull();
+  });
+
+  it('should emit 1-tap stats directly for lockedPlayer in single-player focus mode', () => {
+    fixture.componentRef.setInput('lockedPlayer', mockPlayer);
+    fixture.componentRef.setInput('lockedPlayerStats', {
+      kills: 4,
+      aces: 1,
+      blocks: 2,
+      blockAssists: 3,
+      digs: 5,
+      assists: 0,
+      passAvg: '2.50',
+    });
+    fixture.componentRef.setInput('selectedPlayer', null);
+    fixture.detectChanges();
+
+    const actionSpy = vi.spyOn(component.actionTriggered, 'emit');
+    const subOffSpy = vi.spyOn(component.subOffClicked, 'emit');
+
+    // Banner & single-player score controls should render
+    const banner = fixture.nativeElement.querySelector('.locked-player-banner');
+    expect(banner?.textContent).toContain('Jordan Larson');
+    expect(banner?.textContent).toContain('SB: 2');
+    expect(banner?.textContent).toContain('BA: 3');
+    expect(banner?.textContent).toContain('2.50');
+    expect(fixture.nativeElement.querySelector('.single-player-score-controls')?.textContent).toContain('+ Pt Us (Team)');
+
+    // 1-tap KILL immediately logs for lockedPlayer without arming
+    component.handleKeypadPress('KILL', 'KILL (+Pt)');
+    expect(actionSpy).toHaveBeenCalledWith({
+      type: 'KILL',
+      playerId: 'p1',
+      payload: undefined,
+    });
+    expect(component.armedStat()).toBeNull();
+
+    // SUB_OFF should be ignored in single-player focus mode
+    component.handleKeypadPress('SUB_OFF', 'Sub Off to Bench');
+    expect(subOffSpy).not.toHaveBeenCalled();
+  });
+
+  it('should hide match score controls, +Pt tags, and Sub Off in practice mode', () => {
+    fixture.componentRef.setInput('isPracticeMode', true);
+    fixture.componentRef.setInput('selectedPlayer', mockPlayer);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent || '';
+    expect(text).not.toContain('+ Pt Us');
+    expect(text).not.toContain('+ Pt Opp');
+    expect(text).not.toContain('Sub Off to Bench');
+    expect(text).not.toContain('+Pt');
+    expect(text).toContain('Undo Last');
+
+    const subOffSpy = vi.spyOn(component.subOffClicked, 'emit');
+    component.handleKeypadPress('SUB_OFF', 'Sub Off to Bench');
+    expect(subOffSpy).not.toHaveBeenCalled();
+  });
 });

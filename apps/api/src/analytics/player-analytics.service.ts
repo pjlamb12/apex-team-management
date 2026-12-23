@@ -23,6 +23,7 @@ export interface PlayerHistoryEntry {
   kills?: number;
   aces?: number;
   blocks?: number;
+  blockAssists?: number;
   digs?: number;
   serviceErrors?: number;
   hittingErrors?: number;
@@ -62,6 +63,7 @@ export interface PlayerProfileAnalytics {
   totalKills?: number;
   totalAces?: number;
   totalBlocks?: number;
+  totalBlockAssists?: number;
   totalDigs?: number;
   totalServiceErrors?: number;
   totalHittingErrors?: number;
@@ -201,6 +203,7 @@ export class PlayerAnalyticsService {
     let totalKills = 0;
     let totalAces = 0;
     let totalBlocks = 0;
+    let totalBlockAssists = 0;
     let totalDigs = 0;
     let totalServiceErrors = 0;
     let totalHittingErrors = 0;
@@ -232,6 +235,7 @@ export class PlayerAnalyticsService {
       let eventKills = 0;
       let eventAces = 0;
       let eventBlocks = 0;
+      let eventBlockAssists = 0;
       let eventDigs = 0;
       let eventServiceErrors = 0;
       let eventHittingErrors = 0;
@@ -274,6 +278,8 @@ export class PlayerAnalyticsService {
              if (payload.scorerId === playerId || payload.playerId === playerId) eventAces++;
           } else if (ge.eventType === 'BLOCK') {
              if (payload.playerId === playerId) eventBlocks++;
+          } else if (ge.eventType === 'BLOCK_ASSIST') {
+             if (payload.playerId === playerId) eventBlockAssists++;
           } else if (ge.eventType === 'DIG') {
              if (payload.playerId === playerId) eventDigs++;
           } else if (ge.eventType === 'SERVICE_ERROR') {
@@ -371,6 +377,7 @@ export class PlayerAnalyticsService {
         totalKills += eventKills;
         totalAces += eventAces;
         totalBlocks += eventBlocks;
+        totalBlockAssists += eventBlockAssists;
         totalDigs += eventDigs;
         totalServiceErrors += eventServiceErrors;
         totalHittingErrors += eventHittingErrors;
@@ -404,6 +411,7 @@ export class PlayerAnalyticsService {
         kills: eventKills,
         aces: eventAces,
         blocks: eventBlocks,
+        blockAssists: eventBlockAssists,
         digs: eventDigs,
         serviceErrors: eventServiceErrors,
         hittingErrors: eventHittingErrors,
@@ -441,6 +449,7 @@ export class PlayerAnalyticsService {
       totalKills,
       totalAces,
       totalBlocks,
+      totalBlockAssists,
       totalDigs,
       totalServiceErrors,
       totalHittingErrors,
